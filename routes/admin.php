@@ -16,9 +16,7 @@ Route::post('/login', [AdminController::class, 'admin_login'])->name('login');
 Route::get('store', [LoginController::class, 'store'])->name('login.store');
 
 Route::prefix('admin')->middleware(['admin'])->group(function () {
-    Route::get('dashboard', function () {
-        return view('admin.dashboard');
-    })->name('dashboard');
+    Route::get('dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
 
 
      Route::controller(EditManagementController::class)->group(function(){

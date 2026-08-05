@@ -411,30 +411,7 @@
                 });
             });
 
-            // Reset animation when main content changes (for livewire or turbo)
-            const observer = new MutationObserver(function(mutations) {
-                mutations.forEach(function(mutation) {
-                    if (mutation.type === 'childList') {
-                        const main = document.querySelector('main');
-                        if (main) {
-                            main.style.opacity = '0';
-                            main.style.animation = 'none';
-                            setTimeout(() => {
-                                main.style.opacity = '1';
-                                main.style.animation = 'fadeIn 0.3s ease-out';
-                            }, 10);
-                        }
-                    }
-                });
-            });
 
-            const mainElement = document.querySelector('main');
-            if (mainElement) {
-                observer.observe(mainElement, {
-                    childList: true,
-                    subtree: true
-                });
-            }
         });
 
         // Handle window resize - remove mobile overlay if needed

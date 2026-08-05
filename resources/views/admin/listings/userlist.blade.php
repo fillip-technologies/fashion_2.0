@@ -12,7 +12,48 @@
             toastr.error("{{ session('error') }}");
         </script>
     @endif
-    <div class="card-body">
+
+    <!-- Recent Users Section -->
+    <div class="mb-8 bg-white rounded-2xl shadow-card border border-gray-100 p-6">
+        <div class="flex justify-between items-center mb-4">
+            <div>
+                <h2 class="text-lg font-semibold text-dark">Recent Registered Users</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Latest customer sign-ups</p>
+            </div>
+            <span class="text-xs font-medium px-3 py-1 bg-primary/10 text-primary rounded-full">
+                {{ count($recentUsers ?? []) }} Recent Sign-ups
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            @forelse ($recentUsers ?? [] as $recent)
+                <div class="bg-gray-50/80 border border-gray-100 rounded-xl p-4 flex flex-col items-center text-center hover:shadow-md transition-all">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 text-primary flex items-center justify-center font-bold text-base mb-2 shadow-sm">
+                        {{ strtoupper(substr($recent->firstname ?? 'U', 0, 1)) }}{{ strtoupper(substr($recent->lastname ?? '', 0, 1)) }}
+                    </div>
+                    <h4 class="font-semibold text-gray-800 text-sm truncate w-full">{{ $recent->firstname }} {{ $recent->lastname }}</h4>
+                    <p class="text-xs text-gray-500 truncate w-full mt-0.5">{{ $recent->email }}</p>
+                    <span class="mt-2 text-[11px] px-2 py-0.5 bg-green-100 text-green-700 rounded-full font-medium">
+                        {{ $recent->created_at ? $recent->created_at->diffForHumans() : 'Recently' }}
+                    </span>
+                </div>
+            @empty
+                <div class="col-span-full text-center py-4 text-gray-400 text-sm">
+                    No recent users found.
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- All Users Table -->
+    <div class="card-body bg-white rounded-2xl shadow-card border border-gray-100 p-6">
+        <div class="flex justify-between items-center mb-4">
+            <div>
+                <h2 class="text-lg font-semibold text-dark">All Registered Users</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Manage and view all registered accounts</p>
+            </div>
+        </div>
+
         <div class="table-container">
             <table class="category-table">
                 <thead>
@@ -27,7 +68,6 @@
                         <th>Company</th>
                         <th width="150">Created At</th>
                         <th width="150">Action</th>
-
                     </tr>
                 </thead>
 
@@ -41,11 +81,15 @@
                                 </span>
                             </td>
                             <td>{{ $user->email ?? '' }}</td>
-                            <td>{{ $user->title ?? '' }}</td>
-                            <td>{{ $user->phone ?? '' }}</td>
-                            <td>{{ $user->role ?? '' }}</td>
-                            <td>{{ $user->location ?? '' }}</td>
-                            <td>{{ $user->company ?? '' }}</td>
+                            <td>{{ $user->title ?? 'N/A' }}</td>
+                            <td>{{ $user->phone ?? 'N/A' }}</td>
+                            <td>
+                                <span class="px-2 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600 capitalize">
+                                    {{ $user->role ?? 'user' }}
+                                </span>
+                            </td>
+                            <td>{{ $user->location ?? ($user->city ? $user->city . ', ' . $user->state : 'N/A') }}</td>
+                            <td>{{ $user->company ?? 'N/A' }}</td>
                             <td>{{ $user->created_at ? $user->created_at->format('d M Y') : 'N/A' }}</td>
                             <td>
                                 <div class="action-buttons">
@@ -79,7 +123,6 @@
     </div>
 
     <style>
-        /* Add these styles to your existing CSS */
         .table-container {
             overflow-x: auto;
         }

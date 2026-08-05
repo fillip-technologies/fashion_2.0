@@ -210,7 +210,7 @@
         <div class="login-card w-full max-w-md bg-white rounded-xl overflow-hidden">
             <div class="bg-background p-6">
                 <h1 class="text-2xl font-bold text-black text-center">Clothing E-commerce Admin</h1>
-                <p class="text-black/80 text-center mt-2">Manage Product, bookings, and Users</p>
+                <p class="text-black/80 text-center mt-2">Manage Products, Orders, and Users</p>
             </div>
 
             <div class="p-8">

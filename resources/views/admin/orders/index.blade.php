@@ -48,8 +48,10 @@
                         class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 text-sm appearance-none bg-white">
                     <option value="">All Status</option>
                     <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="confirmed" {{ request('status') == 'confirmed' ? 'selected' : '' }}>Confirmed</option>
                     <option value="processing" {{ request('status') == 'processing' ? 'selected' : '' }}>Processing</option>
-                    <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>Completed</option>
+                    <option value="shipped" {{ request('status') == 'shipped' ? 'selected' : '' }}>Shipped</option>
+                    <option value="delivered" {{ request('status') == 'delivered' ? 'selected' : '' }}>Delivered</option>
                     <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                 </select>
             </div>
@@ -83,12 +85,14 @@
             </div>
         </form>
     </div>
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+
+    <!-- Summary Stats Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Orders</p>
-                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ $orders->count() ?? 0 }}</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ $orders->count() }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                     <i class="fas fa-shopping-bag text-primary text-xl"></i>
@@ -99,7 +103,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Pending</p>
-                    <p class="text-2xl font-bold text-yellow-600 mt-1">{{ $orders->where('status','pending')->count() ?? 0 }}</p>
+                    <p class="text-2xl font-bold text-yellow-600 mt-1">{{ $orders->where('status','pending')->count() }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-full bg-yellow-50 flex items-center justify-center">
                     <i class="fas fa-clock text-yellow-600 text-xl"></i>
@@ -109,19 +113,19 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Processing</p>
-                    <p class="text-2xl font-bold text-blue-600 mt-1">{{ $orders->where('status','processing')->count() ?? 0 }}</p>
+                    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Processing & Shipped</p>
+                    <p class="text-2xl font-bold text-blue-600 mt-1">{{ $orders->whereIn('status', ['processing', 'shipped'])->count() }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
-                    <i class="fas fa-spinner text-blue-600 text-xl"></i>
+                    <i class="fas fa-truck text-blue-600 text-xl"></i>
                 </div>
             </div>
         </div>
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Completed</p>
-                    <p class="text-2xl font-bold text-green-600 mt-1">{{ $orders->where('status','completed')->count()?? 0 }}</p>
+                    <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">Delivered & Confirmed</p>
+                    <p class="text-2xl font-bold text-green-600 mt-1">{{ $orders->whereIn('status', ['delivered', 'confirmed', 'completed'])->count() }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center">
                     <i class="fas fa-check-circle text-green-600 text-xl"></i>
@@ -129,24 +133,18 @@
             </div>
         </div>
     </div>
+
     <!-- Orders Table -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full">
                 <thead>
                     <tr class="bg-gray-50/80 border-b border-gray-100">
-                        <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">
-                            <div class="flex items-center gap-1">
-                                Order #
-                                <i class="fas fa-sort text-gray-300 text-[10px]"></i>
-                            </div>
-                        </th>
+                        <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">Order #</th>
                         <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">Customer</th>
                         <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">Date</th>
                         <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">Total</th>
                         <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">Status</th>
-                        {{-- <th class="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">Items</th> --}}
-                        {{-- <th class="text-center text-xs font-semibold text-gray-500 uppercase tracking-wider px-6 py-4">Actions</th> --}}
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -158,21 +156,21 @@
                                 <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                                     <i class="fas fa-hashtag text-primary text-xs"></i>
                                 </div>
-                                <span class="text-sm font-semibold text-gray-800">{{ $order->order_number }}</span>
+                                <span class="text-sm font-semibold text-gray-800 group-hover:text-primary transition-colors">
+                                    {{ $order->order_number }}
+                                </span>
                             </div>
                         </td>
 
                         <!-- Customer -->
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center">
-                                    <span class="text-xs font-bold text-primary">
-                                        {{ substr($order->customer_name, 0, 2) }}
-                                    </span>
+                                <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-xs text-gray-600">
+                                    {{ strtoupper(substr($order->customer_name ?? 'C', 0, 1)) }}
                                 </div>
                                 <div>
-                                    <p class="text-sm font-medium text-gray-800">{{ $order->customer_name }}</p>
-                                    <p class="text-xs text-gray-500">{{ $order->customer_email }}</p>
+                                    <p class="text-sm font-medium text-gray-800">{{ $order->customer_name ?? 'Customer' }}</p>
+                                    <p class="text-xs text-gray-400">{{ $order->customer_email ?? '' }}</p>
                                 </div>
                             </div>
                         </td>
@@ -180,8 +178,8 @@
                         <!-- Date -->
                         <td class="px-6 py-4">
                             <div>
-                                <p class="text-sm text-gray-700">{{ $order->created_at->format('M d, Y') }}</p>
-                                <p class="text-xs text-gray-400">{{ $order->created_at->format('h:i A') }}</p>
+                                <p class="text-sm text-gray-700">{{ $order->created_at ? $order->created_at->format('M d, Y') : 'N/A' }}</p>
+                                <p class="text-xs text-gray-400">{{ $order->created_at ? $order->created_at->format('h:i A') : '' }}</p>
                             </div>
                         </td>
 
@@ -193,7 +191,7 @@
                             </div>
                         </td>
 
-                        <!-- Status -->
+                        <!-- Status Badge -->
                         <td class="px-6 py-4">
                             @if($order->status == 'pending')
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
@@ -202,198 +200,47 @@
                                 </span>
                             @elseif($order->status == 'processing')
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                    <i class="fas fa-spinner fa-spin text-[10px]"></i>
+                                    <i class="fas fa-spinner text-[10px]"></i>
                                     Processing
                                 </span>
-                            @elseif($order->status == 'completed')
+                            @elseif($order->status == 'confirmed')
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                                    <i class="fas fa-check text-[10px]"></i>
+                                    Confirmed
+                                </span>
+                            @elseif($order->status == 'shipped')
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                                    <i class="fas fa-truck text-[10px]"></i>
+                                    Shipped
+                                </span>
+                            @elseif($order->status == 'delivered' || $order->status == 'completed')
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                     <i class="fas fa-check-circle text-[10px]"></i>
-                                    Completed
+                                    Delivered
                                 </span>
                             @elseif($order->status == 'cancelled')
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
                                     <i class="fas fa-times-circle text-[10px]"></i>
                                     Cancelled
                                 </span>
+                            @else
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                    {{ ucfirst($order->status) }}
+                                </span>
                             @endif
                         </td>
-
-                        <!-- Items Count -->
-                        {{-- <td class="px-6 py-4">
-                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
-                                <i class="fas fa-box text-[10px]"></i>
-                                {{ $order->items_count ?? 0 }}
-                            </span>
-                        </td> --}}
-
-                        <!-- Actions -->
-                        {{-- <td class="px-6 py-4">
-                            <div class="flex items-center justify-center gap-1">
-                                <a href=""
-                                   class="p-2 rounded-lg text-primary hover:bg-primary/10 transition-all duration-200 group-hover:scale-110"
-                                   title="View Details">
-                                    <i class="fas fa-eye text-sm"></i>
-                                </a>
-                                <a href=""
-                                   class="p-2 rounded-lg text-blue-500 hover:bg-blue-50 transition-all duration-200 group-hover:scale-110"
-                                   title="Edit Order">
-                                    <i class="fas fa-edit text-sm"></i>
-                                </a>
-                                <button onclick="deleteOrder({{ $order->id }})"
-                                        class="p-2 rounded-lg text-red-500 hover:bg-red-50 transition-all duration-200 group-hover:scale-110"
-                                        title="Delete Order">
-                                    <i class="fas fa-trash text-sm"></i>
-                                </button>
-                            </div>
-                        </td> --}}
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-12 text-center">
-                            <div class="flex flex-col items-center justify-center">
-                                <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-                                    <i class="fas fa-shopping-bag text-2xl text-gray-400"></i>
-                                </div>
-                                <h3 class="text-lg font-semibold text-gray-600 mb-1">No Orders Found</h3>
-                                <p class="text-sm text-gray-500">No orders match your search criteria</p>
-                                <a href="{{ route('admin.orders.index') }}" class="mt-4 text-primary hover:underline text-sm">
-                                    <i class="fas fa-arrow-left mr-1"></i> Clear filters
-                                </a>
-                            </div>
+                        <td colspan="5" class="px-6 py-12 text-center text-gray-400">
+                            <i class="fas fa-inbox text-4xl mb-3 block opacity-40"></i>
+                            No orders found matching the criteria.
                         </td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-
-
-    </div>
-
-    <!-- Quick Stats -->
-
-</div>
-
-<!-- Delete Confirmation Modal -->
-<div id="deleteModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 transform transition-all">
-        <div class="p-6">
-            <div class="flex items-center justify-center mb-4">
-                <div class="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center">
-                    <i class="fas fa-exclamation-triangle text-red-500 text-2xl"></i>
-                </div>
-            </div>
-            <h3 class="text-xl font-bold text-gray-800 text-center mb-2">Delete Order</h3>
-            <p class="text-sm text-gray-500 text-center mb-6">Are you sure you want to delete this order? This action cannot be undone.</p>
-            <form id="deleteForm" action="" method="POST">
-                @csrf
-                @method('DELETE')
-                <div class="flex gap-3">
-                    <button type="button" onclick="closeDeleteModal()"
-                            class="flex-1 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-all duration-200 text-sm font-medium">
-                        Cancel
-                    </button>
-                    <button type="submit"
-                            class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-200 text-sm font-medium shadow-sm shadow-red-500/20">
-                        <i class="fas fa-trash mr-2"></i>Delete
-                    </button>
-                </div>
-            </form>
-        </div>
     </div>
 </div>
-
-@push('scripts')
-<script>
-    function deleteOrder(id) {
-        const modal = document.getElementById('deleteModal');
-        const form = document.getElementById('deleteForm');
-
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeDeleteModal() {
-        const modal = document.getElementById('deleteModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        document.body.style.overflow = '';
-    }
-
-    // Close modal on backdrop click
-    document.getElementById('deleteModal').addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeDeleteModal();
-        }
-    });
-
-    // Close modal on Escape key
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closeDeleteModal();
-        }
-    });
-</script>
-@endpush
-
-@push('styles')
-<style>
-    /* Custom Pagination Styling */
-    .pagination {
-        display: flex;
-        gap: 4px;
-        align-items: center;
-        flex-wrap: wrap;
-    }
-    .pagination .page-item {
-        list-style: none;
-    }
-    .pagination .page-link {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 36px;
-        height: 36px;
-        padding: 0 12px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 500;
-        color: #6b7280;
-        background: transparent;
-        transition: all 0.2s ease;
-        border: 1px solid transparent;
-    }
-    .pagination .page-link:hover {
-        background: #f3f4f6;
-        color: #1f2937;
-    }
-    .pagination .active .page-link {
-        background: #4f46e5;
-        color: white;
-        border-color: #4f46e5;
-        box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
-    }
-    .pagination .disabled .page-link {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
-    /* Scrollable table */
-    .overflow-x-auto::-webkit-scrollbar {
-        height: 6px;
-    }
-    .overflow-x-auto::-webkit-scrollbar-track {
-        background: #f1f1f1;
-        border-radius: 9999px;
-    }
-    .overflow-x-auto::-webkit-scrollbar-thumb {
-        background: #d1d5db;
-        border-radius: 9999px;
-    }
-    .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-        background: #9ca3af;
-    }
-</style>
-@endpush
 @endsection

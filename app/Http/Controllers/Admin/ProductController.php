@@ -10,6 +10,7 @@ use App\Models\ProductImage;
 use App\Models\ProductPrice;
 use App\Models\ProductVariant;
 use App\Models\Size;
+use App\Models\SubCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -17,7 +18,11 @@ class ProductController extends Controller
 {
     public function index()
     {
-        return view('admin.products.creat');
+        $categories = Category::all();
+        $subCategories = SubCategory::all();
+        $colors = Color::all();
+        $sizes = Size::all();
+        return view('admin.products.creat', compact('categories', 'subCategories', 'colors', 'sizes'));
     }
 
     public function sizes()
@@ -78,7 +83,6 @@ class ProductController extends Controller
     public function store_product(Request $request)
     {
         try {
-
             $request->validate([
                 'category_id' => 'required',
                 'sub_category_id' => 'nullable',
@@ -87,12 +91,13 @@ class ProductController extends Controller
                 'price' => 'required|numeric',
                 'sale_price' => 'required|numeric',
                 'stock' => 'required|integer',
-                'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+                'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+                'images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
                 'status' => 'required',
                 'delivery' => 'required',
-                'color'=>'required|string',
-                'size'=>'required|string',
-                'ref.no'=>'nullable',
+                'color' => 'required|string',
+                'size' => 'required|string',
+                'ref.no' => 'nullable',
                 'material_breakdown' => 'required',
                 'product_story' => 'required',
                 'payment' => 'required',
@@ -129,7 +134,7 @@ class ProductController extends Controller
                 'sku' => 'PRD-'.strtoupper(uniqid()),
                 'stock' => $request->stock,
                 'thumbnail' => $uploadFile,
-                'status' => $request->status,
+                'status' => ($request->status == 'active' || $request->status == '1') ? 1 : 0,
                 'delivery' => $request->delivery,
                 'material_breakdown' => $request->material_breakdown,
                 'product_story' => $request->product_story,
@@ -138,20 +143,33 @@ class ProductController extends Controller
                 'the_line' => $request->the_line,
             ];
 
-            $result = CreateData(Product::class, $data);
+            $product = Product::create($data);
 
-            if ($result) {
-                return SuccessResponse('Product Created Successfully');
+            if ($product) {
+                // Upload additional gallery images if selected
+                if ($request->hasFile('images')) {
+                    foreach ($request->file('images') as $imageFile) {
+                        $imgFilename = time().'_'.uniqid().'.'.$imageFile->getClientOriginalExtension();
+                        $imgDestPath = public_path('images');
+                        if (! file_exists($imgDestPath)) {
+                            mkdir($imgDestPath, 0777, true);
+                        }
+                        $imageFile->move($imgDestPath, $imgFilename);
+                        ProductImage::create([
+                            'product_id' => $product->id,
+                            'image' => 'images/'.$imgFilename
+                        ]);
+                    }
+                }
+
+                return redirect()->route('admin.product.index')->with('success', 'Product Created Successfully!');
             }
 
             return ErrorResponse('Product Creation Failed');
 
         } catch (\Illuminate\Validation\ValidationException $e) {
-
             return ErrorResponse($e->getMessage());
-
         } catch (\Exception $e) {
-
             return ErrorResponse($e->getMessage());
         }
     }

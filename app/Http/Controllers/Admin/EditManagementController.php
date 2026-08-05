@@ -10,14 +10,19 @@ use App\Models\ProductImage;
 use App\Models\ProductPrice;
 use App\Models\ProductVariant;
 use App\Models\Size;
+use App\Models\SubCategory;
 use Exception;
 use Illuminate\Http\Request;
 
 class EditManagementController extends Controller
 {
     public function editproduct($id){
-        $singlepro = Product::with(['category'])->findOrFail($id);
-        return view('admin.products.product_edit',compact('singlepro'));
+        $singlepro = Product::with(['category', 'subCategory', 'productImg'])->findOrFail($id);
+        $categories = Category::all();
+        $subCategories = SubCategory::all();
+        $colors = Color::all();
+        $sizes = Size::all();
+        return view('admin.products.product_edit', compact('singlepro', 'categories', 'subCategories', 'colors', 'sizes'));
     }
 
     public function update_product(Request $request, $id)
@@ -29,9 +34,10 @@ class EditManagementController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'required',
             'price' => 'required|numeric',
-            'sale_price' => 'nullable|numeric', // Made nullable for flexibility
+            'sale_price' => 'required|numeric',
             'stock' => 'required|integer',
-            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'status' => 'required',
             'delivery' => 'required',
             'color' => 'required|string',
@@ -44,15 +50,13 @@ class EditManagementController extends Controller
             'the_line' => 'required',
         ]);
 
-
         $product = Product::findOrFail($id);
-
 
         $uploadFile = $product->thumbnail;
         if ($request->hasFile('thumbnail')) {
 
             if ($product->thumbnail && file_exists(public_path($product->thumbnail))) {
-                unlink(public_path($product->thumbnail));
+                @unlink(public_path($product->thumbnail));
             }
 
             $file = $request->file('thumbnail');
@@ -68,7 +72,7 @@ class EditManagementController extends Controller
         // Handle slug - only update if name changed
         $product_slug = $product->slug;
         if ($product->name != $request->name) {
-            $product_slug = Str::slug($request->name);
+            $product_slug = \Illuminate\Support\Str::slug($request->name);
             $slugExists = Product::where('slug', $product_slug)
                 ->where('id', '!=', $id)
                 ->exists();
@@ -87,7 +91,7 @@ class EditManagementController extends Controller
             'sale_price' => $request->sale_price,
             'stock' => $request->stock,
             'thumbnail' => $uploadFile,
-            'status' => $request->status,
+            'status' => ($request->status == 'active' || $request->status == '1') ? 1 : 0,
             'delivery' => $request->delivery,
             'material_breakdown' => $request->material_breakdown,
             'product_story' => $request->product_story,
@@ -98,18 +102,29 @@ class EditManagementController extends Controller
             'size' => $request->size,
         ];
 
-        // Add ref.no if present
         if ($request->has('ref.no')) {
             $data['ref.no'] = $request->input('ref.no');
         }
 
-        $result = UpdateData(Product::class,$id,$data);
+        $product->update($data);
 
-        if ($result) {
-            return SuccessResponse('Product Updated Successfully');
+        // Upload additional gallery images if selected
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $imageFile) {
+                $imgFilename = time().'_'.uniqid().'.'.$imageFile->getClientOriginalExtension();
+                $imgDestPath = public_path('images');
+                if (! file_exists($imgDestPath)) {
+                    mkdir($imgDestPath, 0777, true);
+                }
+                $imageFile->move($imgDestPath, $imgFilename);
+                ProductImage::create([
+                    'product_id' => $product->id,
+                    'image' => 'images/'.$imgFilename
+                ]);
+            }
         }
 
-        return ErrorResponse('Product Update Failed');
+        return redirect()->route('admin.product.index')->with('success', 'Product Updated Successfully!');
 
     } catch (\Illuminate\Validation\ValidationException $e) {
         return ErrorResponse($e->getMessage());
