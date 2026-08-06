@@ -42,6 +42,7 @@
     @endif
 
     <div class="product-form-container max-w-7xl mx-auto px-6 py-6">
+        @include('admin.productpreview.preview_modal')
         <!-- Page Header -->
         <div class="page-header flex justify-between items-center mb-6">
             <div>
@@ -78,6 +79,9 @@
                 <div class="flex gap-4">
                     <button type="reset" class="btn btn-outline px-5 py-2.5 bg-white border border-slate-300 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-50 transition-all" id="resetBtn">
                         <i class="fas fa-undo-alt"></i> Reset Form
+                    </button>
+                    <button type="button" onclick="openProductPreviewModal()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition-all shadow-md flex items-center gap-2 cursor-pointer">
+                        <i class="fas fa-eye"></i> Preview Product
                     </button>
                     <button type="submit" class="btn btn-primary px-8 py-3 bg-blue-600 text-white rounded-xl font-semibold shadow-md hover:bg-blue-700 transition-all">
                         <i class="fas fa-check-circle mr-2"></i> Save & Publish Product
@@ -261,4 +265,5 @@
         }
     </script>
     @include('admin.products.partials.quick_category_modal')
+    @include('admin.productpreview.preview_modal')
 @endsection
