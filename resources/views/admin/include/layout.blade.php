@@ -24,9 +24,11 @@
             theme: {
                 extend: {
                     colors: {
-                        primary: '#e73c7e',
-                        primaryDark: '#c72a6c',
-                        secondary: '#10b981',
+                        primary: '#3E3E40',
+                        secondary: '#97A0A1',
+                        tertiary: '#D2C9D5',
+                        background: '#F2F2F2',
+                        border: '#727070',
                         secondaryDark: '#059669',
                         dark: '#1e293b',
                         darker: '#0f172a',
@@ -100,18 +102,18 @@
         }
 
         .sidebar-link.active {
-            background: linear-gradient(90deg, rgba(231, 60, 126, 0.08) 0%, rgba(231, 60, 126, 0.02) 100%);
-            border-left-color: #e73c7e;
-            color: #e73c7e;
+            background: linear-gradient(90deg, rgba(62, 62, 64, 0.08) 0%, rgba(62, 62, 64, 0.02) 100%);
+            border-left-color: theme('colors.primary');
+            color: theme('colors.primary');
         }
 
         .sidebar-link.active i {
-            color: #e73c7e;
+            color: theme('colors.primary');
         }
 
         .sidebar-link:hover:not(.active) {
             background-color: #f8fafc;
-            border-left-color: #cbd5e1;
+            border-left-color: theme('colors.secondary');
         }
 
         /* Stat card hover effect */
@@ -139,7 +141,7 @@
 
         /* Gradient text utility */
         .gradient-text {
-            background: linear-gradient(135deg, #e73c7e 0%, #f59e0b 100%);
+            background: linear-gradient(135deg, theme('colors.primary') 0%, theme('colors.border') 100%);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
@@ -314,7 +316,7 @@
 
 
             <footer class="border-t border-gray-100 bg-white/50 py-3 px-8 text-center text-xs text-gray-400">
-                &copy; {{ date('Y') }} Fashion Clothing Admin Panel. All rights reserved.
+                &copy; {{ date('Y') }} Fashion Clothing. All rights reserved.
             </footer>
         </div>
     </div>
@@ -393,6 +395,7 @@
             });
 
 
+            
             document.querySelectorAll('a[href^="' + window.location.origin + '"]').forEach(link => {
                 link.addEventListener('click', function(e) {
 
@@ -410,8 +413,36 @@
                     }
                 });
             });
+            
 
+            // Reset animation when main content changes (for livewire or turbo)
+            const observer = new MutationObserver(function(mutations) {
+                if (window.location.pathname.includes('/admin/dashboard')) return;
 
+                mutations.forEach(function(mutation) {
+                    if (mutation.target.closest && mutation.target.closest('#revenueChart, .apexcharts-canvas, .apexcharts-tooltip')) return;
+
+                    if (mutation.type === 'childList') {
+                        const main = document.querySelector('main');
+                        if (main) {
+                            main.style.opacity = '0';
+                            main.style.animation = 'none';
+                            setTimeout(() => {
+                                main.style.opacity = '1';
+                                main.style.animation = 'fadeIn 0.3s ease-out';
+                            }, 10);
+                        }
+                    }
+                });
+            });
+
+            const mainElement = document.querySelector('main');
+            if (mainElement) {
+                observer.observe(mainElement, {
+                    childList: true,
+                    subtree: true
+                });
+            }
         });
 
         // Handle window resize - remove mobile overlay if needed
@@ -428,6 +459,14 @@
             if (window.innerWidth < 1024 && sidebar && !sidebar.classList.contains('hidden')) {
                 // On mobile, ensure sidebar has proper positioning
                 sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-50');
+            }
+        });
+
+        window.addEventListener('pageshow', function(event) {
+            const main = document.querySelector('main');
+            if (main) {
+                main.style.opacity = '1';
+                main.style.transform = 'none';
             }
         });
     </script>

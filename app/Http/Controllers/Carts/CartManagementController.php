@@ -128,6 +128,11 @@ public function updateQuantity(Request $request)
                 'quantity'   => $cart->quantity,
                 'total'      => $cart->price,
             ]);
+
+            // Decrement product stock
+            if ($cart->product) {
+                $cart->product->decrement('stock', $cart->quantity);
+            }
         }
 
         Cart::where('user_id', $userdata->id)->delete();
@@ -164,8 +169,23 @@ public function deleteCart($id){
 }
 
 public function OrderList(){
-    $orders = Order::all();
+    $orders = Order::latest()->get();
     return view('admin.orders.index',compact('orders'));
+}
+
+public function orderShow($id){
+    $order = Order::with(['user', 'items.product', 'queries.user'])->findOrFail($id);
+    return view('admin.orders.show', compact('order'));
+}
+
+public function orderUpdateStatus(Request $request, $id){
+    $order = Order::findOrFail($id);
+    $request->validate([
+        'status' => 'required|in:pending,confirmed,processing,shipped,delivered,completed,cancelled,returned'
+    ]);
+    $order->status = $request->status;
+    $order->save();
+    return redirect()->back()->with('success', 'Order status updated to ' . ucfirst($request->status));
 }
 
 public function orderFilter(Request $request)

@@ -17,124 +17,76 @@
             <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
         @endif
     </a>
-    <a href="{{ url('admin/user/list') }}"
-        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->is('admin/user/list') || request()->routeIs('admin.users.list') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
+
+    <!-- PERFORMANCE METRICS -->
+    <a href="{{ route('admin.analytics.performance') }}"
+        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->routeIs('admin.analytics.performance') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
         <i
-            class="fas fa-users w-5 text-lg transition-all duration-200 {{ request()->is('admin/user/list') || request()->routeIs('admin.users.list') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
-
-        <span class="text-sm font-medium">Users List</span>
-
+            class="fas fa-chart-pie w-5 text-lg transition-all duration-200 {{ request()->routeIs('admin.analytics.performance') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
+        <span class="text-sm font-medium">Performance Metrics</span>
+        @if (request()->routeIs('admin.analytics.performance'))
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
+        @endif
     </a>
-    <!-- PRODUCT MANAGEMENT -->
+
+    <!-- USERS -->
+    <a href="{{ route('admin.users.list') }}"
+        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->is('admin/user*') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
+        <i
+            class="fas fa-users w-5 text-lg transition-all duration-200 {{ request()->is('admin/user*') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
+        <span class="text-sm font-medium">Users</span>
+        @if (request()->is('admin/user*'))
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
+        @endif
+    </a>
+
+    <!-- PRODUCTS -->
     <a href="{{ route('admin.product.index') }}"
-        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->routeIs('admin.product.index') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
+        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->is('admin/product*') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
         <i
-            class="fas fa-boxes w-5 text-lg transition-all duration-200 {{ request()->routeIs('admin.product.index') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
-
-        <span class="text-sm font-medium">Products List</span>
+            class="fas fa-box w-5 text-lg transition-all duration-200 {{ request()->is('admin/product*') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
+        <span class="text-sm font-medium">Products</span>
+        @if (request()->is('admin/product*'))
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
+        @endif
     </a>
 
-
-    <a href="{{ url('admin/query/list') }}"
-        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200
-    {{ request()->is('admin/query*') || request()->routeIs('admin.query.list') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
-
-        <i
-            class="fas fa-envelope w-5 text-lg transition-all duration-200
-    {{ request()->is('admin/query*') || request()->routeIs('admin.query.list') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
-
-        <span class="text-sm font-medium">Queries</span>
-
-    </a>
-
+    <!-- ORDERS -->
     <a href="{{ route('admin.orders.index') }}"
-    class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200
-    {{ request()->is('admin/orders*') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
+        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->is('admin/order*') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
+        <i
+            class="fas fa-shopping-bag w-5 text-lg transition-all duration-200 {{ request()->is('admin/order*') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
+        <span class="text-sm font-medium">Orders</span>
+        @if (request()->is('admin/order*'))
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
+        @endif
+    </a>
 
-    <i class="fas fa-shopping-bag w-5 text-lg transition-all duration-200
-    {{ request()->is('admin/orders*') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
+    <!-- QUERY -->
+    <a href="{{ url('admin/query/list') }}"
+        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->is('admin/query*') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
+        <i
+            class="fas fa-envelope w-5 text-lg transition-all duration-200 {{ request()->is('admin/query*') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
+        <span class="text-sm font-medium">Query</span>
+        @if (request()->is('admin/query*'))
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
+        @endif
+    </a>
 
-    <span class="text-sm font-medium">Orders</span>
 
-</a>
-    <!-- OPTIONAL: Add a divider before commented sections -->
+    <!-- CMS SETTINGS -->
+    <a href="{{ route('admin.cms.landing') }}"
+        class="sidebar-link group relative flex items-center gap-3 px-6 py-2.5 mx-3 mt-3 rounded-xl transition-all duration-200 {{ request()->is('admin/cms*') ? 'active bg-gradient-to-r from-primary/10 to-transparent text-primary shadow-sm' : 'text-gray-500 hover:bg-gray-50/80 hover:text-primary' }}">
+        <i
+            class="fas fa-sliders-h w-5 text-lg transition-all duration-200 {{ request()->is('admin/cms*') ? 'text-primary scale-110' : 'text-gray-400 group-hover:text-primary group-hover:scale-110' }}"></i>
+        <span class="text-sm font-medium">CMS Settings</span>
+        @if (request()->is('admin/cms*'))
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"></div>
+        @endif
+    </a>
+
+    <!-- DIVIDER -->
     <div class="px-6 my-6">
         <div class="h-px bg-gradient-to-r from-gray-200 to-transparent"></div>
     </div>
-
-    <!-- UNCOMMENT WHEN NEEDED
-    <div class="px-6 mb-4">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400/80">
-            Additional Features
-        </p>
-    </div>
-
-    <details class="group mx-3 mt-1">
-        <summary
-            class="flex items-center gap-3 px-4 py-2.5 rounded-xl cursor-pointer transition-all duration-200 text-gray-500 hover:bg-gray-50/80 hover:text-primary list-none">
-            <i class="fas fa-layer-group w-5 text-lg text-gray-400 group-hover:text-primary transition-colors"></i>
-            <span class="text-sm font-medium flex-1">Categories</span>
-            <i class="fas fa-chevron-down text-xs text-gray-400 transition-transform duration-200 group-open:rotate-180"></i>
-        </summary>
-        <div class="pl-11 mt-2 flex flex-col space-y-1.5 border-l-2 border-gray-100 ml-5">
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                Add Category
-            </a>
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                All Categories
-            </a>
-        </div>
-    </details>
-
-    <details class="group mx-3 mt-1">
-        <summary
-            class="flex items-center gap-3 px-4 py-2.5 rounded-xl cursor-pointer transition-all duration-200 text-gray-500 hover:bg-gray-50/80 hover:text-primary list-none">
-            <i class="fas fa-sitemap w-5 text-lg text-gray-400 group-hover:text-primary transition-colors"></i>
-            <span class="text-sm font-medium flex-1">Sub Categories</span>
-            <i class="fas fa-chevron-down text-xs text-gray-400 transition-transform duration-200 group-open:rotate-180"></i>
-        </summary>
-        <div class="pl-11 mt-2 flex flex-col space-y-1.5 border-l-2 border-gray-100 ml-5">
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                Add SubCategory
-            </a>
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                All SubCategory
-            </a>
-        </div>
-    </details>
-
-    <details class="group mx-3 mt-1">
-        <summary
-            class="flex items-center gap-3 px-4 py-2.5 rounded-xl cursor-pointer transition-all duration-200 text-gray-500 hover:bg-gray-50/80 hover:text-primary list-none">
-            <i class="fas fa-ticket-alt w-5 text-lg text-gray-400 group-hover:text-primary transition-colors"></i>
-            <span class="text-sm font-medium flex-1">Coupons</span>
-            <i class="fas fa-chevron-down text-xs text-gray-400 transition-transform duration-200 group-open:rotate-180"></i>
-        </summary>
-        <div class="pl-11 mt-2 flex flex-col space-y-1.5 border-l-2 border-gray-100 ml-5">
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                Add Coupon
-            </a>
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                All Coupons
-            </a>
-        </div>
-    </details>
-
-    <details class="group mx-3 mt-1">
-        <summary
-            class="flex items-center gap-3 px-4 py-2.5 rounded-xl cursor-pointer transition-all duration-200 text-gray-500 hover:bg-gray-50/80 hover:text-primary list-none">
-            <i class="fas fa-truck w-5 text-lg text-gray-400 group-hover:text-primary transition-colors"></i>
-            <span class="text-sm font-medium flex-1">Shipping</span>
-            <i class="fas fa-chevron-down text-xs text-gray-400 transition-transform duration-200 group-open:rotate-180"></i>
-        </summary>
-        <div class="pl-11 mt-2 flex flex-col space-y-1.5 border-l-2 border-gray-100 ml-5">
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                Add Shipping
-            </a>
-            <a href="#" class="block py-2 px-3 text-sm text-gray-500 rounded-lg hover:text-primary hover:bg-primary/5 transition-all duration-200">
-                All Shipping
-            </a>
-        </div>
-    </details>
-    -->
 </nav>

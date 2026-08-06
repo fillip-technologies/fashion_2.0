@@ -6,11 +6,23 @@
         </div>
         <div>
             <h3 class="text-base font-semibold text-slate-800">Pricing & Inventory</h3>
-            <p class="text-xs text-slate-400">Regular price, sale price, and available stock units</p>
+            <p class="text-xs text-slate-400">Regular price, sale price, SKU code, and available stock units</p>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <!-- Product SKU -->
+        <div class="form-group">
+            <label for="sku" class="font-semibold text-sm text-slate-700 block mb-1">Product SKU</label>
+            <input type="text" name="sku" id="sku"
+                class="form-control w-full @error('sku') is-invalid @enderror font-mono text-xs"
+                value="{{ old('sku', $product->sku ?? '') }}" placeholder="Auto-generated if left blank">
+            <small class="hint-text text-slate-400 text-xs">Unique stock keeping unit code</small>
+            @error('sku')
+                <span class="error-message text-xs text-red-500 mt-1 block">{{ $message }}</span>
+            @enderror
+        </div>
+
         <!-- Regular Price -->
         <div class="form-group">
             <label for="price" class="font-semibold text-sm text-slate-700 block mb-1">Regular Price ($) <span class="required text-red-500">*</span></label>

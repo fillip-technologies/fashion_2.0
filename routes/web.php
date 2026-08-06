@@ -40,4 +40,5 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/billingaddress', 'billingAddress');
     Route::get('/sitemap', 'sitemap');
     Route::get('/fashionlanding', 'fashionLanding');
+    Route::get('/search/products', 'searchProducts')->name('search.products');
 });

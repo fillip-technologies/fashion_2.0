@@ -114,7 +114,13 @@ class UserController extends Controller
 }
 
    public function oredrList(){
-     return view('pages.orders');
+     $user = UserLogin();
+     $orders = \App\Models\Order::with(['orderItems.product'])
+         ->where('user_id', $user ? $user->id : 0)
+         ->latest()
+         ->get();
+     $latestOrder = $orders->first();
+     return view('pages.orders', compact('orders', 'latestOrder'));
    }
 
    public function addressBook(){
@@ -149,5 +155,26 @@ class UserController extends Controller
             return back()->with('error','Something went wrong');
         }
 
+    }
+
+    public function storeOrderQuery(Request $request)
+    {
+        $request->validate([
+            'order_id' => 'required|exists:orders,id',
+            'message'  => 'required|string|min:3|max:2000',
+        ]);
+
+        $user = UserLogin();
+        if (!$user) {
+            return redirect()->back()->with('error', 'Please login to submit a query.');
+        }
+
+        \App\Models\OrderQuerie::create([
+            'order_id' => $request->order_id,
+            'user_id'  => $user->id,
+            'message'   => $request->message,
+        ]);
+
+        return redirect()->back()->with('success', 'Your query has been submitted successfully.');
     }
 }

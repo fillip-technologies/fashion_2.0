@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\EditManagementController;
 use App\Http\Controllers\Admin\LoginController;
@@ -11,12 +12,13 @@ use Illuminate\Support\Facades\Route;
 
 
 
-Route::get('/admin/log', [AdminController::class, 'admin'])->name('admin');
+Route::get('/admin/login', [AdminController::class, 'admin'])->name('admin');
 Route::post('/login', [AdminController::class, 'admin_login'])->name('login');
 Route::get('store', [LoginController::class, 'store'])->name('login.store');
 
 Route::prefix('admin')->middleware(['admin'])->group(function () {
     Route::get('dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('analytics/performance', [AnalyticsController::class, 'performance'])->name('analytics.performance');
 
 
      Route::controller(EditManagementController::class)->group(function(){
@@ -63,7 +65,11 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
      
     Route::get('/query/list',[ContactController::class, 'queryList'])->name('query.list');
     Route::get('/order/list',[CartManagementController::class, 'OrderList'])->name('orders.index');
+    Route::get('/order/{id}',[CartManagementController::class, 'orderShow'])->name('orders.show');
+    Route::post('/order/{id}/status',[CartManagementController::class, 'orderUpdateStatus'])->name('orders.update.status');
     Route::post('store/categories', [CategoryController::class, 'store_category'])->name('add.categories');
+    Route::post('ajax/category/store', [CategoryController::class, 'ajax_store_category'])->name('ajax.category.store');
+    Route::post('ajax/subcategory/store', [CategoryController::class, 'ajax_store_subcategory'])->name('ajax.subcategory.store');
     Route::get('/edit/category/{id}', [CategoryController::class, 'edit_category'])->name('edit.categories');
     Route::post('update/category/{id}', [CategoryController::class, 'update_category'])->name('update.category');
     Route::delete('delete/category/{id}', [CategoryController::class, 'delete_category'])->name('delete.categories');
@@ -72,4 +78,7 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
       Route::delete('users/delete/{id}',[AdminController::class ,'deleteUser'])->name('delete.user');
       Route::get('user/list',[AdminController::class ,'userList'])->name('users.list');
 
+      // Landing Page CMS Routes
+      Route::get('/cms/landing', [\App\Http\Controllers\Admin\LandingCMSController::class, 'index'])->name('cms.landing');
+      Route::post('/cms/landing', [\App\Http\Controllers\Admin\LandingCMSController::class, 'update'])->name('cms.landing.update');
 });

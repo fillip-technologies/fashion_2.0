@@ -17,7 +17,15 @@ use Illuminate\Http\Request;
 class EditManagementController extends Controller
 {
     public function editproduct($id){
-        $singlepro = Product::with(['category', 'subCategory', 'productImg'])->findOrFail($id);
+        $singlepro = Product::with(['category', 'subCategory', 'productImg', 'variants.color', 'variants.size'])->findOrFail($id);
+        
+        // Extract comma-separated colors and sizes from linked variants
+        $colorsList = $singlepro->variants->pluck('color.name')->filter()->unique()->implode(', ');
+        $sizesList  = $singlepro->variants->pluck('size.name')->filter()->unique()->implode(', ');
+
+        $singlepro->color = $singlepro->color ?: ($colorsList ?: 'Black, Navy, Olive');
+        $singlepro->size  = $singlepro->size ?: ($sizesList ?: 'S, M, L, XL');
+
         $categories = Category::all();
         $subCategories = SubCategory::all();
         $colors = Color::all();
@@ -38,7 +46,7 @@ class EditManagementController extends Controller
             'stock' => 'required|integer',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-            'status' => 'required',
+            'status' => 'nullable',
             'delivery' => 'required',
             'color' => 'required|string',
             'size' => 'required|string',
@@ -81,32 +89,58 @@ class EditManagementController extends Controller
             }
         }
 
+        $subCatId = $request->sub_category_id;
+        if (empty($subCatId)) {
+            $firstSub = SubCategory::where('category_id', $request->category_id)->first() ?? SubCategory::first();
+            $subCatId = $firstSub ? $firstSub->id : 1;
+        }
+
         $data = [
             'category_id' => $request->category_id,
-            'sub_category_id' => $request->sub_category_id,
+            'sub_category_id' => $subCatId,
             'name' => $request->name,
             'slug' => $product_slug,
             'description' => $request->description,
             'price' => $request->price,
             'sale_price' => $request->sale_price,
+            'sku' => $request->filled('sku') ? $request->sku : $product->sku,
             'stock' => $request->stock,
             'thumbnail' => $uploadFile,
-            'status' => ($request->status == 'active' || $request->status == '1') ? 1 : 0,
+            'status' => ($request->has('status') && ($request->status == 'active' || $request->status == '1')) ? 1 : 0,
             'delivery' => $request->delivery,
             'material_breakdown' => $request->material_breakdown,
             'product_story' => $request->product_story,
             'payment' => $request->payment,
             'packaging' => $request->packaging,
             'the_line' => $request->the_line,
-            'color' => $request->color,
-            'size' => $request->size,
         ];
 
-        if ($request->has('ref.no')) {
-            $data['ref.no'] = $request->input('ref.no');
-        }
-
         $product->update($data);
+
+        // Process Color & Size attributes into variants table
+        if ($request->filled('color') && $request->filled('size')) {
+            $colorNames = array_filter(array_map('trim', explode(',', $request->color)));
+            $sizeNames = array_filter(array_map('trim', explode(',', $request->size)));
+
+            foreach ($colorNames as $cName) {
+                $color = Color::firstOrCreate(['name' => $cName], ['code' => '#000000']);
+                foreach ($sizeNames as $sName) {
+                    $size = Size::firstOrCreate(['name' => $sName]);
+                    
+                    ProductVariant::firstOrCreate([
+                        'product_id' => $product->id,
+                        'color_id'   => $color->id,
+                        'size_id'    => $size->id,
+                    ], [
+                        'sku'        => $product->sku . '-' . strtoupper(substr($cName, 0, 2)) . '-' . strtoupper($sName),
+                        'price'      => $product->price,
+                        'sale_price' => $product->sale_price,
+                        'stock'      => $product->stock,
+                        'status'     => 1,
+                    ]);
+                }
+            }
+        }
 
         // Upload additional gallery images if selected
         if ($request->hasFile('images')) {

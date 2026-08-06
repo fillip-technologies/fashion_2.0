@@ -18,6 +18,7 @@ class Product extends Model
         'stock',
         'thumbnail',
         'status',
+        'returnable_days',
         'delivery',
         'material_breakdown',
         'product_story',

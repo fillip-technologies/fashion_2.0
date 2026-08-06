@@ -14,7 +14,7 @@
 
     <!-- VIDEO -->
     <video id="heroVideo" class="w-full h-full object-contain md:object-cover" autoplay muted loop playsinline>
-        <source src="{{ asset('assets/videos/hero.mp4') }}" type="video/mp4">
+        <source src="{{ asset( $landingData['hero_video'] ?? 'assets/videos/hero.mp4' ) }}" type="video/mp4">
     </video>
 
     <!-- OVERLAY DIV -->

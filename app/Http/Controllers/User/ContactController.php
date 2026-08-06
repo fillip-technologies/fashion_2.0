@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Events\QueryEmailEvent;
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
+use App\Models\OrderQuerie;
 use Illuminate\Http\Request;
 
 class ContactController extends Controller
@@ -32,7 +33,13 @@ class ContactController extends Controller
     }
 
     public function queryList(){
-        $users = Contact::paginate(10);
-        return view('admin.listings.contact',compact('users'));
+        $users = Contact::latest()->get();
+        $orderQueries = $this->orderQueryList();
+        return view('admin.listings.contact', compact('users', 'orderQueries'));
+    }
+
+    public function orderQueryList(){
+        $orderQueries = OrderQuerie::with(['user','order'])->latest()->get();
+        return $orderQueries;
     }
 }

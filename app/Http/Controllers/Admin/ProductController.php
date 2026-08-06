@@ -47,7 +47,7 @@ class ProductController extends Controller
     'status'
 )
 ->get() ?? [];
-        return view('admin.listings.product_list',compact('productList'));
+        return view('admin.products.product_list',compact('productList'));
     }
     public function product_image()
     {
@@ -93,7 +93,8 @@ class ProductController extends Controller
                 'stock' => 'required|integer',
                 'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
                 'images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
-                'status' => 'required',
+                'status' => 'nullable',
+                'returnable_days' => 'nullable|unsignedInteger',
                 'delivery' => 'required',
                 'color' => 'required|string',
                 'size' => 'required|string',
@@ -123,18 +124,25 @@ class ProductController extends Controller
                 $product_slug .= '-'.time();
             }
 
+            $subCatId = $request->sub_category_id;
+            if (empty($subCatId)) {
+                $firstSub = SubCategory::where('category_id', $request->category_id)->first() ?? SubCategory::first();
+                $subCatId = $firstSub ? $firstSub->id : 1;
+            }
+
             $data = [
                 'category_id' => $request->category_id,
-                'sub_category_id' => $request->sub_category_id,
+                'sub_category_id' => $subCatId,
                 'name' => $request->name,
                 'slug' => $product_slug,
                 'description' => $request->description,
                 'price' => $request->price,
                 'sale_price' => $request->sale_price,
-                'sku' => 'PRD-'.strtoupper(uniqid()),
+                'sku' => $request->filled('sku') ? $request->sku : 'PRD-'.strtoupper(uniqid()),
                 'stock' => $request->stock,
                 'thumbnail' => $uploadFile,
-                'status' => ($request->status == 'active' || $request->status == '1') ? 1 : 0,
+                'status' => ($request->has('status') && ($request->status == 'active' || $request->status == '1')) ? 1 : 0,
+                'returnable_days' => $request->returnable_days,
                 'delivery' => $request->delivery,
                 'material_breakdown' => $request->material_breakdown,
                 'product_story' => $request->product_story,
@@ -146,6 +154,31 @@ class ProductController extends Controller
             $product = Product::create($data);
 
             if ($product) {
+                // Process Color & Size attributes into variants table
+                if ($request->filled('color') && $request->filled('size')) {
+                    $colorNames = array_filter(array_map('trim', explode(',', $request->color)));
+                    $sizeNames = array_filter(array_map('trim', explode(',', $request->size)));
+
+                    foreach ($colorNames as $cName) {
+                        $color = Color::firstOrCreate(['name' => $cName], ['code' => '#000000']);
+                        foreach ($sizeNames as $sName) {
+                            $size = Size::firstOrCreate(['name' => $sName]);
+                            
+                            ProductVariant::firstOrCreate([
+                                'product_id' => $product->id,
+                                'color_id'   => $color->id,
+                                'size_id'    => $size->id,
+                            ], [
+                                'sku'        => $product->sku . '-' . strtoupper(substr($cName, 0, 2)) . '-' . strtoupper($sName),
+                                'price'      => $product->price,
+                                'sale_price' => $product->sale_price,
+                                'stock'      => $product->stock,
+                                'status'     => 1,
+                            ]);
+                        }
+                    }
+                }
+
                 // Upload additional gallery images if selected
                 if ($request->hasFile('images')) {
                     foreach ($request->file('images') as $imageFile) {

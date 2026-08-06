@@ -14,6 +14,7 @@ Route::get('/aacount', 'UserDashboard')->name('user.account');
 Route::get('/profile', 'profile')->name('user.profile');
 Route::get("/wishlist", 'wishList')->name('user.wishlist');
 Route::get('/oreder', 'oredrList')->name('user.orders');
+Route::post('/order/query/store', 'storeOrderQuery')->name('user.order.query.store');
 Route::get('/addressbook', 'addressBook')->name('user.addressbook');
 Route::get('/logout', 'UserLogout')->name('user.loggedout');
 

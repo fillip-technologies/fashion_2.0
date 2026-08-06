@@ -68,4 +68,75 @@ class CategoryController extends Controller
         }
 
     }
+
+    public function ajax_store_category(Request $request)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255',
+            ]);
+
+            $slug = $request->filled('slug') ? \Illuminate\Support\Str::slug($request->slug) : \Illuminate\Support\Str::slug($request->name);
+            if (Category::where('slug', $slug)->exists()) {
+                $slug .= '-' . time();
+            }
+
+            $category = Category::create([
+                'name' => $request->name,
+                'slug' => $slug,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Category created successfully!',
+                'category' => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 422);
+        }
+    }
+
+    public function ajax_store_subcategory(Request $request)
+    {
+        try {
+            $request->validate([
+                'category_id' => 'required|integer',
+                'name' => 'required|string|max:255',
+            ]);
+
+            $slug = $request->filled('slug') ? \Illuminate\Support\Str::slug($request->slug) : \Illuminate\Support\Str::slug($request->name);
+            if (\App\Models\SubCategory::where('slug', $slug)->exists()) {
+                $slug .= '-' . time();
+            }
+
+            $subCategory = \App\Models\SubCategory::create([
+                'category_id' => $request->category_id,
+                'name' => $request->name,
+                'slug' => $slug,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Subcategory created successfully!',
+                'subCategory' => [
+                    'id' => $subCategory->id,
+                    'category_id' => $subCategory->category_id,
+                    'name' => $subCategory->name,
+                    'slug' => $subCategory->slug
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 422);
+        }
+    }
 }

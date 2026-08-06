@@ -46,6 +46,17 @@
         </div>
     </div>
 
+    @if(session('success'))
+    <div class="mb-6 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-sm font-medium flex items-center justify-between">
+        <span class="flex items-center gap-2">
+            <i class="fas fa-check-circle"></i> {{ session('success') }}
+        </span>
+        <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+    @endif
+
     <!-- Orders DataTable Section -->
     <div class="bg-white rounded-2xl shadow-card border border-slate-100 p-6">
         <div class="flex justify-between items-center mb-6 flex-wrap gap-4 pb-4 border-b border-slate-100">
@@ -64,7 +75,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="data-table w-full text-sm text-left text-slate-600" id="ordersDataTable">
+            <table class="data-table w-full text-sm text-left text-slate-600" id="ordersDataTable" data-config='{"order": [[2,"desc"]]}'>
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-700 uppercase text-xs font-semibold tracking-wider">
                         <th class="px-4 py-3.5">Order #</th>
@@ -73,6 +84,7 @@
                         <th class="px-4 py-3.5">Total Amount</th>
                         <th class="px-4 py-3.5">Subtotal</th>
                         <th class="px-4 py-3.5">Status</th>
+                        <th class="px-4 py-3.5 text-center">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -80,14 +92,14 @@
                     <tr class="hover:bg-slate-50/70 transition-colors duration-150 group">
                         <!-- Order Number -->
                         <td class="px-4 py-3.5">
-                            <div class="flex items-center gap-2.5">
+                            <a href="{{ route('admin.orders.show', $order->id) }}" class="flex items-center gap-2.5">
                                 <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
                                     <i class="fas fa-hashtag"></i>
                                 </div>
-                                <span class="text-sm font-semibold text-slate-800 group-hover:text-primary transition-colors">
+                                <span class="text-sm font-semibold text-slate-800 group-hover:text-primary transition-colors underline decoration-dotted underline-offset-2">
                                     {{ $order->order_number }}
                                 </span>
-                            </div>
+                            </a>
                         </td>
 
                         <!-- Customer -->
@@ -104,7 +116,7 @@
                         </td>
 
                         <!-- Date -->
-                        <td class="px-4 py-3.5">
+                        <td class="px-4 py-3.5" data-order="{{ $order->created_at ? $order->created_at->timestamp : 0 }}">
                             <div>
                                 <p class="text-sm font-medium text-slate-700">{{ $order->created_at ? $order->created_at->format('M d, Y') : 'N/A' }}</p>
                                 <p class="text-xs text-slate-400">{{ $order->created_at ? $order->created_at->format('h:i A') : '' }}</p>
@@ -147,11 +159,35 @@
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-100">
                                     <i class="fas fa-times-circle text-[10px]"></i> Cancelled
                                 </span>
+                            @elseif($order->status == 'returned')
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-100">
+                                    <i class="fas fa-undo text-[10px]"></i> Returned
+                                </span>
                             @else
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                                     {{ ucfirst($order->status) }}
                                 </span>
                             @endif
+                        </td>
+
+                        <!-- Action Column -->
+                        <td class="px-4 py-3.5 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <form action="{{ route('admin.orders.update.status', $order->id) }}" method="POST" class="inline-flex items-center">
+                                    @csrf
+                                    <select name="status" onchange="this.form.submit()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 outline-none focus:border-primary transition-all cursor-pointer hover:bg-slate-100">
+                                        @foreach(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'completed', 'cancelled', 'returned'] as $st)
+                                            <option value="{{ $st }}" {{ $order->status === $st ? 'selected' : '' }}>
+                                                {{ ucfirst($st) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </form>
+
+                                {{-- <a href="{{ route('admin.orders.show', $order->id) }}" title="View Order Details" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-primary hover:text-white text-slate-500 flex items-center justify-center transition-all shadow-xs">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a> --}}
+                            </div>
                         </td>
                     </tr>
                     @endforeach
@@ -185,7 +221,7 @@
             transition: all 0.2s;
         }
         .dataTables_length select:focus {
-            border-color: #e73c7e;
+            border-color: theme('colors.primary', #3E3E40);
             background-color: white;
         }
         .dataTables_filter {
@@ -206,9 +242,9 @@
             min-width: 220px;
         }
         .dataTables_filter input:focus {
-            border-color: #e73c7e;
+            border-color: theme('colors.primary', #3E3E40);
             background-color: white;
-            box-shadow: 0 0 0 3px rgba(231, 60, 126, 0.12);
+            box-shadow: 0 0 0 3px rgba(62, 62, 64, 0.12);
         }
         .dataTables_info {
             font-size: 13px;
@@ -237,10 +273,11 @@
         }
         .dataTables_wrapper .dataTables_paginate .paginate_button.current,
         .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-            background: linear-gradient(135deg, #e73c7e 0%, #c72a6c 100%) !important;
-            color: white !important;
-            border-color: #e73c7e !important;
-            box-shadow: 0 3px 8px rgba(231, 60, 126, 0.22) !important;
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+            border-color: #cbd5e1 !important;
+            font-weight: 700 !important;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
         }
     </style>
 @endpush

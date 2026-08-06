@@ -204,10 +204,11 @@
             }
             .dataTables_wrapper .dataTables_paginate .paginate_button.current,
             .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-                background: linear-gradient(135deg, #e73c7e 0%, #c72a6c 100%) !important;
-                color: white !important;
-                border-color: #e73c7e !important;
-                box-shadow: 0 3px 8px rgba(231, 60, 126, 0.22) !important;
+                background: #f1f5f9 !important;
+                color: #0f172a !important;
+                border-color: #cbd5e1 !important;
+                font-weight: 700 !important;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
             }
         </style>
     @endpush

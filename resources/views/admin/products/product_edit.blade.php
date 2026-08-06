@@ -54,6 +54,9 @@
                 <a href="{{ route('admin.product.index') }}" class="btn btn-secondary px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-300 transition-all inline-flex items-center gap-2">
                     <i class="fas fa-arrow-left"></i> Back to Products
                 </a>
+                <button type="button" onclick="openCategoryModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold transition-all inline-flex items-center gap-2 shadow-sm">
+                    <i class="fas fa-folder-plus"></i> New Category / Subcategory
+                </button>
             </div>
         </div>
 
@@ -260,4 +263,5 @@
             updateStatusLabel();
         }
     </script>
+    @include('admin.products.partials.quick_category_modal')
 @endsection
