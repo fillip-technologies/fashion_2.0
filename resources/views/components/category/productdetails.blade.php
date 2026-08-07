@@ -961,11 +961,11 @@
 </script>
 
 @php
-    $images = collect($details->productImg->first()->image ?? [])
-        ->map(function ($pair) {
-            return collect($pair)->map(fn($img) => asset($img))->toArray();
-        })
-        ->toArray();
+    $galleryUrls = (isset($details->productImg) && $details->productImg->isNotEmpty()) 
+        ? $details->productImg->pluck('image')->filter()->map(fn($img) => asset($img))->values()->toArray() 
+        : [asset($details->thumbnail ?? 'assets/images/category/one.png')];
+        
+    $images = array_chunk($galleryUrls, 2);
 @endphp
 
 <script>
