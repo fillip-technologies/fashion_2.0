@@ -56,10 +56,48 @@ class PageController extends Controller
         return view('pages.seeall');
     }
 
-    public function specific()
+    public function specific(Request $request)
     {
-        $products = Product::with(['productImg','category'])->where('category_id',7)->limit(3)->get();
-        return view('pages.specific',compact('products'));
+        $subSlug = $request->query('sub');
+        $subCategory = null;
+        $subName = 'Shawls';
+
+        if ($subSlug) {
+            $subCategory = \App\Models\SubCategory::where('slug', $subSlug)->first();
+        }
+
+        if (!$subCategory) {
+            $subCategory = \App\Models\SubCategory::first();
+        }
+
+        if ($subCategory) {
+            $subName = $subCategory->name;
+            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color'])
+                ->where('sub_category_id', $subCategory->id)
+                ->get();
+        } else {
+            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color'])->get();
+        }
+
+        if ($dbProducts->isEmpty()) {
+            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color'])->get();
+        }
+
+        // Guarantee EXACTLY 14 product tiles by repeating items if count < 14
+        $products = collect();
+        if ($dbProducts->isNotEmpty()) {
+            while ($products->count() < 14) {
+                foreach ($dbProducts as $item) {
+                    if ($products->count() < 14) {
+                        $products->push($item);
+                    }
+                }
+            }
+        }
+
+        $totalCount = $dbProducts->count();
+
+        return view('pages.specific', compact('products', 'subName', 'totalCount'));
     }
 
     public function filteredProduct(Request $request)

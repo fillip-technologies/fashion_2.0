@@ -87,29 +87,29 @@ class DummyDataSeeder extends Seeder
         ]);
         DB::table('categories')->truncate();
         $catJackets = DB::table('categories')->insertGetId([
-            'name' => 'Jackets',
-            'slug' => 'jackets',
+            'name' => 'Accessories',
+            'slug' => 'accessories',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
         $catShirts = DB::table('categories')->insertGetId([
-            'name' => 'Shirts',
-            'slug' => 'shirts',
+            'name' => 'Ready-to-Wear',
+            'slug' => 'ready-to-wear',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
         $catTrousers = DB::table('categories')->insertGetId([
-            'name' => 'Trousers',
-            'slug' => 'trousers',
+            'name' => 'Discover the Yarns',
+            'slug' => 'discover-the-yarns',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
         $catAccessories = DB::table('categories')->insertGetId([
-            'name' => 'Accessories',
-            'slug' => 'accessories',
+            'name' => 'Jackets',
+            'slug' => 'jackets',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -130,45 +130,111 @@ class DummyDataSeeder extends Seeder
 
         // 2. SubCategories
         DB::table('sub_categories')->truncate();
-        $subLeather = DB::table('sub_categories')->insertGetId([
+        $subShawls = DB::table('sub_categories')->insertGetId([
             'category_id' => $catJackets,
-            'name' => 'Leather Jackets',
-            'slug' => 'leather-jackets',
+            'name' => 'Shawls',
+            'slug' => 'shawls',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
-        $subDenim = DB::table('sub_categories')->insertGetId([
+        $subHatsCaps = DB::table('sub_categories')->insertGetId([
             'category_id' => $catJackets,
-            'name' => 'Denim Jackets',
-            'slug' => 'denim-jackets',
+            'name' => 'Hats & Caps',
+            'slug' => 'hats-and-caps',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
-        $subCasualShirts = DB::table('sub_categories')->insertGetId([
+        $subGloves = DB::table('sub_categories')->insertGetId([
+            'category_id' => $catJackets,
+            'name' => 'Gloves',
+            'slug' => 'gloves',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $subJackets = DB::table('sub_categories')->insertGetId([
             'category_id' => $catShirts,
-            'name' => 'Casual Shirts',
-            'slug' => 'casual-shirts',
+            'name' => 'Jackets',
+            'slug' => 'jackets',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
-        $subChinos = DB::table('sub_categories')->insertGetId([
+        $subOvercoats = DB::table('sub_categories')->insertGetId([
+            'category_id' => $catShirts,
+            'name' => 'Overcoats',
+            'slug' => 'overcoats',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $subBlazers = DB::table('sub_categories')->insertGetId([
+            'category_id' => $catShirts,
+            'name' => 'Blazers',
+            'slug' => 'blazers',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $subPashmina = DB::table('sub_categories')->insertGetId([
             'category_id' => $catTrousers,
-            'name' => 'Chino Trousers',
-            'slug' => 'chino-trousers',
+            'name' => 'Pashmina',
+            'slug' => 'pashmina',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $subLinen = DB::table('sub_categories')->insertGetId([
+            'category_id' => $catTrousers,
+            'name' => 'Linen',
+            'slug' => 'linen',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $subYak = DB::table('sub_categories')->insertGetId([
+            'category_id' => $catTrousers,
+            'name' => 'Yak',
+            'slug' => 'yak',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $subWool = DB::table('sub_categories')->insertGetId([
+            'category_id' => $catTrousers,
+            'name' => 'Wool',
+            'slug' => 'wool',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
         // 3. Colors
         DB::table('colors')->truncate();
-        $colBlack = DB::table('colors')->insertGetId(['name' => 'Black', 'code' => '#000000', 'created_at' => $now, 'updated_at' => $now]);
-        $colNavy = DB::table('colors')->insertGetId(['name' => 'Navy Blue', 'code' => '#000080', 'created_at' => $now, 'updated_at' => $now]);
-        $colOlive = DB::table('colors')->insertGetId(['name' => 'Olive Green', 'code' => '#556B2F', 'created_at' => $now, 'updated_at' => $now]);
-        $colBurgundy = DB::table('colors')->insertGetId(['name' => 'Burgundy', 'code' => '#800020', 'created_at' => $now, 'updated_at' => $now]);
-        $colTan = DB::table('colors')->insertGetId(['name' => 'Tan Brown', 'code' => '#D2B48C', 'created_at' => $now, 'updated_at' => $now]);
+        $colorsList = [
+            ['name' => 'Black', 'code' => '#000000'],
+            ['name' => 'Navy Blue', 'code' => '#1B2A4A'],
+            ['name' => 'Olive Green', 'code' => '#4A5D4E'],
+            ['name' => 'Burgundy Red', 'code' => '#800020'],
+            ['name' => 'Tan Camel', 'code' => '#C19A6B'],
+            ['name' => 'Emerald Green', 'code' => '#004B23'],
+            ['name' => 'Sapphire Blue', 'code' => '#0F52BA'],
+            ['name' => 'Charcoal Grey', 'code' => '#36454F'],
+            ['name' => 'Terracotta', 'code' => '#E2725B'],
+            ['name' => 'Ivory Cream', 'code' => '#F5F5DC'],
+            ['name' => 'Mustard Gold', 'code' => '#DAA520'],
+            ['name' => 'Plum Purple', 'code' => '#701C45'],
+        ];
+        $colorIds = [];
+        foreach ($colorsList as $cData) {
+            $colorIds[] = DB::table('colors')->insertGetId([
+                'name' => $cData['name'],
+                'code' => $cData['code'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
 
         // 4. Sizes
         DB::table('sizes')->truncate();

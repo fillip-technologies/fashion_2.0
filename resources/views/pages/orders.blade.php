@@ -3,5 +3,5 @@
 @section('title', 'Orders')
 
 @section('content')
-    <x-account.orders :orders="$orders" :latestOrder="$latestOrder ?? null" />
+    <x-account.orderss :orders="$orders" :latestOrder="$latestOrder ?? null" />
 @endsection

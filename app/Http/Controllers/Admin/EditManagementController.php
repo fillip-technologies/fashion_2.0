@@ -122,8 +122,27 @@ class EditManagementController extends Controller
             $colorNames = array_filter(array_map('trim', explode(',', $request->color)));
             $sizeNames = array_filter(array_map('trim', explode(',', $request->size)));
 
+            $inputNames = $request->input('color_names', []);
+            $inputCodes = $request->input('color_codes', []);
+            $colorHexMap = [];
+            foreach ($inputNames as $k => $cNameInput) {
+                $trimmedName = trim($cNameInput);
+                if (!empty($trimmedName) && isset($inputCodes[$k])) {
+                    $colorHexMap[$trimmedName] = $inputCodes[$k];
+                }
+            }
+
             foreach ($colorNames as $cName) {
-                $color = Color::firstOrCreate(['name' => $cName], ['code' => '#000000']);
+                $hexCode = $colorHexMap[$cName] ?? '#000000';
+                $color = Color::where('name', $cName)->first();
+                if ($color) {
+                    if ($hexCode !== '#000000' && !empty($hexCode)) {
+                        $color->update(['code' => $hexCode]);
+                    }
+                } else {
+                    $color = Color::create(['name' => $cName, 'code' => $hexCode]);
+                }
+
                 foreach ($sizeNames as $sName) {
                     $size = Size::firstOrCreate(['name' => $sName]);
                     
