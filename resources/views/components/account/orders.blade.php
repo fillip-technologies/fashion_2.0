@@ -1,42 +1,4 @@
-<section class="scroll-glass bg-black sticky top-14 md:top-[6.9375rem] z-20 transition-all duration-300">
-
-    <div class="w-full">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <nav
-                class="flex items-center justify-start sm:justify-center
-             gap-6 sm:gap-20
-             text-[0.8125rem] sm:text-[0.875rem]
-             text-white
-             overflow-x-auto sm:overflow-visible
-             whitespace-nowrap
-             pb-6 pt-6 sm:pt-8
-             scrollbar-hide">
-
-                <a href="{{ route('user.account') }}" class="relative text-white flex-shrink-0">
-                    Account in perspective
-                    <span class="absolute left-0 -bottom-6 w-full h-1 bg-tertiary rounded"></span>
-                </a>
-
-                <a href="{{ route('user.profile') }}" class="opacity-70 hover:opacity-100 flex-shrink-0">
-                    My Profile
-                </a>
-
-                <a href="{{ route('user.wishlist') }}" class="opacity-70 hover:opacity-100 flex-shrink-0">
-                    My Wishlist
-                </a>
-
-                <a href="{{ route('user.orders') }}" class="opacity-70 hover:opacity-100 flex-shrink-0">
-                    My Orders
-                </a>
-
-                <a href="{{ route('user.addressbook') }}" class="opacity-70 hover:opacity-100 flex-shrink-0">
-                    My Addressbook
-                </a>
-
-            </nav>
-        </div>
-    </div>
-</section>
+@include('partials.user_navbar')
 
 <div class="w-full relative ">
     <img src="assets/images/Leaf.png" alt="background" class="w-full h-full" />
