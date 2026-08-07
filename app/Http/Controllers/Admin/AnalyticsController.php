@@ -9,9 +9,24 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\SubCategory;
 use App\Models\User;
+use App\Models\PageView;
 
 class AnalyticsController extends Controller
 {
+    public function updateTimeSpend(Request $request){
+        $validated = $request->validate([
+            'view_id' => 'required|integer',
+            'duration' => 'required|integer|min:1',
+        ]);
+
+        $view = PageView::find($validated['view_id']);
+        if($view){
+            $view->increment('time_spend_seconds', $validated['duration']);
+        }
+
+        return response()->json(['status' => 'success']);
+    }
+
     /**
      * Main Controller Action for Performance & Location Monitor
      */
@@ -23,6 +38,7 @@ class AnalyticsController extends Controller
         $subcategoryPerformance = $this->getSubcategoryPerformance();
         $skuPerformance = $this->getSkuPerformance();
         $locationMetrics = $this->getLocationMetrics();
+        $pageAnalytics = $this->getPageViewAnalytics();
 
         return view('admin.analytics.performance', array_merge(
             $summary,
@@ -32,7 +48,8 @@ class AnalyticsController extends Controller
                 'subcategoryPerformance',
                 'skuPerformance'
             ),
-            $locationMetrics
+            $locationMetrics,
+            $pageAnalytics
         ));
     }
 
@@ -295,6 +312,61 @@ class AnalyticsController extends Controller
             'countryPerformance',
             'recentActiveUsers',
             'recentOrdersLocation'
+        );
+    }
+
+    /**
+     * 7. Page View Analytics (Top Visited, Time Spent, Bounce Rate)
+     */
+    private function getPageViewAnalytics(): array
+    {
+        // A. Top Visited Pages
+        $topVisitedPages = PageView::select('url_path', DB::raw('COUNT(*) as total_views'))
+            ->where('url_path', 'NOT LIKE', '%test%')
+            ->groupBy('url_path')
+            ->orderByDesc('total_views')
+            ->take(5)
+            ->get();
+
+        // B. Pages Where Users Spend Most Time
+        $mostTimeSpentPages = PageView::select('url_path', DB::raw('ROUND(AVG(time_spend_seconds), 1) as avg_duration_seconds'))
+            ->where('url_path', 'NOT LIKE', '%test%')
+            ->groupBy('url_path')
+            ->orderByDesc('avg_duration_seconds')
+            ->take(5)
+            ->get();
+
+        // C. Bounce Rates per Page
+        $bouncedSessions = PageView::select('session_id')
+            ->groupBy('session_id')
+            ->havingRaw('COUNT(*) = 1')
+            ->pluck('session_id')
+            ->toArray();
+
+        $pageViews = PageView::select('url_path', 'session_id')
+            ->where('url_path', 'NOT LIKE', '%test%')
+            ->get();
+
+        $highestBouncePages = $pageViews->groupBy('url_path')->map(function ($views, $url) use ($bouncedSessions) {
+            $totalEntrances = $views->pluck('session_id')->unique()->count();
+            $bouncedCount = $views->pluck('session_id')->unique()->filter(function ($sid) use ($bouncedSessions) {
+                return in_array($sid, $bouncedSessions);
+            })->count();
+
+            $bounceRate = $totalEntrances > 0 ? round(($bouncedCount / $totalEntrances) * 100, 1) : 0;
+
+            return (object) [
+                'url_path' => $url,
+                'total_entrances' => $totalEntrances,
+                'bounced_count' => $bouncedCount,
+                'bounce_rate' => $bounceRate,
+            ];
+        })->sortByDesc('bounce_rate')->take(5)->values();
+
+        return compact(
+            'topVisitedPages',
+            'mostTimeSpentPages',
+            'highestBouncePages'
         );
     }
 }

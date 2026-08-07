@@ -15,6 +15,9 @@
     <!-- 4. Visual ApexCharts Row Partial -->
     @include('admin.analytics.partials.visual_charts')
 
+    <!-- 4.5 Page Views & Bounce Rate Analytics Row Partial -->
+    @include('admin.analytics.partials.page_analytics')
+
     <!-- 5. Recent Traffic & Sales Locations Partial -->
     @include('admin.analytics.partials.recent_feeds')
 

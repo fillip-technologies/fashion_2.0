@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\UserMiddleware;
+use App\Http\Middleware\TrackPageView;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' =>App\Http\Middleware\AdminMiddleware::class,
             'user'=>App\Http\Middleware\UserMiddleware::class,
+        ]);
+        $middleware->web(append: [
+            TrackPageView::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
