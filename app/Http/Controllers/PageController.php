@@ -59,43 +59,58 @@ class PageController extends Controller
     public function specific(Request $request)
     {
         $subSlug = $request->query('sub');
+        $search = $request->query('search');
         $subCategory = null;
         $subName = 'Shawls';
 
-        if ($subSlug) {
-            $subCategory = \App\Models\SubCategory::where('slug', $subSlug)->first();
-        }
+        if ($search) {
+            $searchTerm = trim($search);
+            $subName = 'Search results for "' . e($searchTerm) . '"';
 
-        if (!$subCategory) {
-            $subCategory = \App\Models\SubCategory::first();
-        }
-
-        if ($subCategory) {
-            $subName = $subCategory->name;
-            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color'])
-                ->where('sub_category_id', $subCategory->id)
+            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color', 'materials', 'line'])
+                ->where(function($query) use ($searchTerm) {
+                    $query->where('name', 'like', '%' . $searchTerm . '%')
+                          ->orWhere('description', 'like', '%' . $searchTerm . '%')
+                          ->orWhere('sku', 'like', '%' . $searchTerm . '%')
+                          ->orWhereHas('category', function($q) use ($searchTerm) {
+                              $q->where('name', 'like', '%' . $searchTerm . '%');
+                          })
+                          ->orWhereHas('subCategory', function($q) use ($searchTerm) {
+                              $q->where('name', 'like', '%' . $searchTerm . '%');
+                          })
+                          ->orWhereHas('line', function($q) use ($searchTerm) {
+                              $q->where('title', 'like', '%' . $searchTerm . '%');
+                          })
+                          ->orWhereHas('materials', function($q) use ($searchTerm) {
+                              $q->where('name', 'like', '%' . $searchTerm . '%');
+                          });
+                })
                 ->get();
         } else {
-            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color'])->get();
-        }
+            if ($subSlug) {
+                $subCategory = \App\Models\SubCategory::where('slug', $subSlug)->first();
+            }
 
-        if ($dbProducts->isEmpty()) {
-            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color'])->get();
-        }
+            if (!$subCategory) {
+                $subCategory = \App\Models\SubCategory::first();
+            }
 
-        // Guarantee EXACTLY 14 product tiles by repeating items if count < 14
-        $products = collect();
-        if ($dbProducts->isNotEmpty()) {
-            while ($products->count() < 14) {
-                foreach ($dbProducts as $item) {
-                    if ($products->count() < 14) {
-                        $products->push($item);
-                    }
-                }
+            if ($subCategory) {
+                $subName = $subCategory->name;
+                $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color', 'materials', 'line'])
+                    ->where('sub_category_id', $subCategory->id)
+                    ->get();
+            } else {
+                $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color', 'materials', 'line'])->get();
             }
         }
 
-        $totalCount = $dbProducts->count();
+        if ($dbProducts->isEmpty() && !$search) {
+            $dbProducts = Product::with(['productImg', 'category', 'subCategory', 'variants.color', 'materials', 'line'])->get();
+        }
+
+        $products = $dbProducts;
+        $totalCount = $products->count();
 
         return view('pages.specific', compact('products', 'subName', 'totalCount'));
     }
@@ -108,7 +123,7 @@ class PageController extends Controller
 
     public function productDetails($id,$slug)
     {
-        $details_product = Product::with(['productImg','variants.color','variants.size','relatedProducts'])->where('id',$id)->orWhere('slug',$slug)->first();
+        $details_product = Product::with(['line', 'materials', 'productImg', 'variants.color', 'variants.size', 'relatedProducts'])->where('id',$id)->orWhere('slug',$slug)->first();
         return view('pages.productdetails',compact('details_product'));
     }
 

@@ -11,6 +11,8 @@ use App\Models\ProductPrice;
 use App\Models\ProductVariant;
 use App\Models\Size;
 use App\Models\SubCategory;
+use App\Models\Line;
+use App\Models\Material;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -22,7 +24,9 @@ class ProductController extends Controller
         $subCategories = SubCategory::all();
         $colors = Color::all();
         $sizes = Size::all();
-        return view('admin.products.creat', compact('categories', 'subCategories', 'colors', 'sizes'));
+        $lines = Line::all();
+        $materials = Material::all();
+        return view('admin.products.creat', compact('categories', 'subCategories', 'colors', 'sizes', 'lines', 'materials'));
     }
 
     public function sizes()
@@ -68,6 +72,17 @@ class ProductController extends Controller
         return view('admin.products.colors.color',compact('colors'));
     }
 
+    public function create_product()
+    {
+        $categories = Category::all();
+        $subCategories = SubCategory::all();
+        $colors = Color::all();
+        $sizes = Size::all();
+        $lines = Line::all();
+        $materials = Material::all();
+        return view('admin.products.creat', compact('categories', 'subCategories', 'colors', 'sizes', 'lines', 'materials'));
+    }
+
     public function product_category()
     {
         $categories = GetAll(Category::class) ?? [];
@@ -90,20 +105,19 @@ class ProductController extends Controller
                 'description' => 'required',
                 'price' => 'required|numeric',
                 'sale_price' => 'required|numeric',
+                'sku' => 'nullable|string|max:255',
                 'stock' => 'required|integer',
-                'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+                'thumbnail' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
                 'images.*' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
                 'status' => 'nullable',
-                'returnable_days' => 'nullable|unsignedInteger',
+                'returnable_days' => 'required|integer|min:0',
                 'delivery' => 'required',
                 'color' => 'required|string',
                 'size' => 'required|string',
                 'ref.no' => 'nullable',
-                'material_breakdown' => 'required',
                 'product_story' => 'required',
                 'payment' => 'required',
                 'packaging' => 'required',
-                'the_line' => 'required',
             ]);
 
             $uploadFile = null;
@@ -130,9 +144,21 @@ class ProductController extends Controller
                 $subCatId = $firstSub ? $firstSub->id : 1;
             }
 
+            // Process Line Collection (Select existing or create new)
+            $lineId = $request->line_id;
+            if ($request->filled('new_line_title')) {
+                $newLine = Line::firstOrCreate([
+                    'title' => trim($request->new_line_title)
+                ], [
+                    'description' => $request->new_line_description ?? ''
+                ]);
+                $lineId = $newLine->id;
+            }
+
             $data = [
                 'category_id' => $request->category_id,
                 'sub_category_id' => $subCatId,
+                'line_id' => $lineId,
                 'name' => $request->name,
                 'slug' => $product_slug,
                 'description' => $request->description,
@@ -144,16 +170,29 @@ class ProductController extends Controller
                 'status' => ($request->has('status') && ($request->status == 'active' || $request->status == '1')) ? 1 : 0,
                 'returnable_days' => $request->returnable_days,
                 'delivery' => $request->delivery,
-                'material_breakdown' => $request->material_breakdown,
                 'product_story' => $request->product_story,
                 'payment' => $request->payment,
                 'packaging' => $request->packaging,
-                'the_line' => $request->the_line,
             ];
 
             $product = Product::create($data);
 
             if ($product) {
+                // Sync Materials (Selected + New Materials)
+                $matIds = $request->input('material_ids', []);
+                if ($request->has('new_material_names')) {
+                    foreach ($request->input('new_material_names') as $newMatName) {
+                        $newMatName = trim($newMatName);
+                        if (!empty($newMatName)) {
+                            $mModel = Material::firstOrCreate(['name' => $newMatName]);
+                            $matIds[] = $mModel->id;
+                        }
+                    }
+                }
+                if (!empty($matIds)) {
+                    $product->materials()->sync(array_unique($matIds));
+                }
+
                 // Process Color & Size attributes into variants table
                 if ($request->filled('color') && $request->filled('size')) {
                     $colorNames = array_filter(array_map('trim', explode(',', $request->color)));

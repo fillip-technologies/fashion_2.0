@@ -6,7 +6,7 @@
         </div>
         <div>
             <h3 class="text-base font-semibold text-slate-800">Product Specifications & Story</h3>
-            <p class="text-xs text-slate-400">Detailed overview, craftsmanship story, material breakdown, and logistics</p>
+            <p class="text-xs text-slate-400">Detailed overview, craftsmanship story, packaging, and logistics</p>
         </div>
     </div>
 
@@ -28,17 +28,6 @@
                 class="form-control w-full @error('product_story') is-invalid @enderror"
                 placeholder="Craftsmanship background & inspiration story..." required>{{ old('product_story', $product->product_story ?? '') }}</textarea>
             @error('product_story')
-                <span class="error-message text-xs text-red-500 mt-1 block">{{ $message }}</span>
-            @enderror
-        </div>
-
-        <!-- Material Breakdown -->
-        <div class="form-group">
-            <label for="material_breakdown" class="font-semibold text-sm text-slate-700 block mb-1">Material Breakdown <span class="required text-red-500">*</span></label>
-            <textarea name="material_breakdown" id="material_breakdown" rows="3"
-                class="form-control w-full @error('material_breakdown') is-invalid @enderror"
-                placeholder="e.g., 100% Genuine Lambskin Leather, Satin Lining" required>{{ old('material_breakdown', $product->material_breakdown ?? '') }}</textarea>
-            @error('material_breakdown')
                 <span class="error-message text-xs text-red-500 mt-1 block">{{ $message }}</span>
             @enderror
         </div>

@@ -1,14 +1,3 @@
-<!-- Material Breakdown -->
-<div class="form-group">
-    <label for="material_breakdown">Material Breakdown <span class="required">*</span></label>
-    <textarea name="material_breakdown" id="material_breakdown" rows="5"
-        class="form-control @error('material_breakdown') is-invalid @enderror"
-        placeholder="Detailed Material Breakdown description..." required>{{ old('material_breakdown', $product->material_breakdown ?? '') }}</textarea>
-    @error('material_breakdown')
-        <span class="error-message">{{ $message }}</span>
-    @enderror
-</div>
-
 <!-- Packaging -->
 <div class="form-group">
     <label for="packaging">Packaging <span class="required">*</span></label>

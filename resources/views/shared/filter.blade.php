@@ -1,3 +1,54 @@
+@php
+    $allDbColors = \App\Models\Color::all()->map(function($col) {
+        $productCount = \App\Models\ProductVariant::where('color_id', $col->id)->distinct('product_id')->count('product_id');
+        return [
+            'id' => $col->id,
+            'name' => $col->name,
+            'color' => $col->code ?: '#000000',
+            'count' => $productCount
+        ];
+    })->filter(function($col) {
+        return $col['count'] > 0;
+    })->values()->toArray();
+
+    $allDbMaterials = \App\Models\Material::all()->map(function($mat) {
+        $productCount = \DB::table('product_materials')->where('material_id', $mat->id)->distinct('product_id')->count('product_id');
+        return [
+            'id' => $mat->id,
+            'name' => $mat->name,
+            'count' => $productCount
+        ];
+    })->filter(function($mat) {
+        return $mat['count'] > 0;
+    })->values()->toArray();
+
+    $allDbLines = \App\Models\Line::all()->map(function($line) {
+        $productCount = \App\Models\Product::where('line_id', $line->id)->count();
+        return [
+            'id' => $line->id,
+            'title' => $line->title,
+            'count' => $productCount
+        ];
+    })->filter(function($line) {
+        return $line['count'] > 0;
+    })->values()->toArray();
+
+    $currentSubSlug = request()->query('sub');
+    $currentSearchParam = request()->query('search');
+
+    $allDbSubCategories = \App\Models\SubCategory::all()->map(function($subCat) use ($currentSubSlug, $currentSearchParam) {
+        $productCount = \App\Models\Product::where('sub_category_id', $subCat->id)->count();
+        $isSelected = (!$currentSearchParam && $currentSubSlug && strtolower(trim($currentSubSlug)) === strtolower(trim($subCat->slug)));
+        return [
+            'id' => $subCat->id,
+            'name' => $subCat->name,
+            'slug' => $subCat->slug,
+            'count' => $productCount,
+            'is_selected' => $isSelected
+        ];
+    })->values()->toArray();
+@endphp
+
 <nav id="drawer"
     class="fixed top-0 right-0 w-full text-black z-[1200]
          translate-x-full
@@ -161,6 +212,14 @@
         }
     }
 
+    function updateAllSectionCounts() {
+        const sections = ['categorySection', 'colourSection', 'materialSection', 'lineSection', 'sortSection'];
+        sections.forEach(secId => {
+            updateSectionCount(secId);
+        });
+        updateTotalFilterCount();
+    }
+
     document.addEventListener("change", (e) => {
         if (e.target.type !== "checkbox") return;
 
@@ -281,116 +340,267 @@
             }
         ]).flat();
 
-        const sort = [{
-                name: "New Arrivals"
-            },
-            {
-                name: "Ascendent"
-            },
-            {
-                name: "Descendent"
-            },
-            {
-                name: "Remove \"SOLD OUT\""
-            }
+        const sortOptions = [
+            { name: "New Arrivals", value: "new-arrivals" },
+            { name: "Ascendent", value: "ascendent" },
+            { name: "Descendent", value: "descendent" },
+            { name: "Remove \"SOLD OUT\"", value: "remove-sold-out" }
         ];
 
-        /* ========= RENDER ========= */
-        renderGrid(categories, "categoryGrid");
-        renderGrid(material, "materialGrid");
-        renderGrid(line, "lineGrid");
-        renderGrid(sort, "sortGrid", 1); // single column
+        const sortGrid = document.getElementById("sortGrid");
+        if (sortGrid) {
+            sortGrid.innerHTML = '';
+            sortOptions.forEach(opt => {
+                sortGrid.innerHTML += `
+                    <label class="flex items-center gap-4 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            class="peer hidden sort-filter-checkbox"
+                            data-section="sortSection"
+                            data-sort-value="${opt.value}"
+                            data-label="${opt.name}"
+                            onchange="updateSectionCount('sortSection', 'sortCount')"
+                        >
+                        <span class="relative w-4 h-4 border border-black rounded-md
+                            peer-checked:bg-background peer-checked:border-black
+                            after:absolute after:opacity-0
+                            after:left-[5px] after:top-[1.5px]
+                            after:w-[4px] after:h-[9px]
+                            after:border-r-2 after:border-b-2
+                            after:border-gray-500 after:rotate-45
+                            peer-checked:after:opacity-100">
+                        </span>
+                        <span class="text-sm font-medium text-slate-800">${opt.name}</span>
+                    </label>
+                `;
+            });
+        }
+
+        const currentSubParam = @json($currentSubSlug);
+        const currentSearchParam = @json($currentSearchParam);
+        const subCategories = @json($allDbSubCategories);
+        const catGrid = document.getElementById("categoryGrid");
+        
+        if (catGrid && subCategories && subCategories.length) {
+            catGrid.innerHTML = '';
+            subCategories.forEach(item => {
+                const isChecked = currentSearchParam ? false : item.is_selected;
+                const isDisabled = (!currentSearchParam && currentSubParam && !isChecked) ? 'disabled' : '';
+                const disabledClass = isDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer';
+
+                catGrid.innerHTML += `
+                    <label class="flex items-center gap-4 ${disabledClass} select-none">
+                        <input
+                            type="checkbox"
+                            class="peer hidden category-filter-checkbox"
+                            data-section="categorySection"
+                            data-sub-slug="${item.slug}"
+                            data-label="${item.name}"
+                            ${isChecked ? 'checked' : ''}
+                            ${isDisabled}
+                            onchange="updateSectionCount('categorySection', 'categoryCount')"
+                        >
+                        <span class="relative w-4 h-4 border border-black rounded-md
+                            peer-checked:bg-background peer-checked:border-black
+                            after:absolute after:opacity-0
+                            after:left-[5px] after:top-[1.5px]
+                            after:w-[4px] after:h-[9px]
+                            after:border-r-2 after:border-b-2
+                            after:border-gray-500 after:rotate-45
+                            peer-checked:after:opacity-100">
+                        </span>
+                        <span class="flex items-center gap-1">
+                            <span class="text-sm font-medium text-slate-800">${item.name}</span>
+                            <span class="text-gray-500 text-xs">(${item.count})</span>
+                        </span>
+                    </label>
+                `;
+            });
+
+            if (!currentSearchParam && currentSubParam) {
+                updateSectionCount('categorySection', 'categoryCount');
+            }
+        }
+
+        const materials = @json($allDbMaterials);
+        const matGrid = document.getElementById("materialGrid");
+        if (matGrid && materials && materials.length) {
+            matGrid.innerHTML = '';
+            materials.forEach(item => {
+                matGrid.innerHTML += `
+                    <label class="flex items-center gap-4 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            class="peer hidden material-filter-checkbox"
+                            data-section="materialSection"
+                            data-material-name="${item.name.toLowerCase()}"
+                            data-label="${item.name}"
+                            onchange="updateSectionCount('materialSection', 'materialCount')"
+                        >
+                        <span class="relative w-4 h-4 border border-black rounded-md
+                            peer-checked:bg-background peer-checked:border-black
+                            after:absolute after:opacity-0
+                            after:left-[5px] after:top-[1.5px]
+                            after:w-[4px] after:h-[9px]
+                            after:border-r-2 after:border-b-2
+                            after:border-gray-500 after:rotate-45
+                            peer-checked:after:opacity-100">
+                        </span>
+                        <span class="flex items-center gap-1">
+                            <span class="text-sm font-medium text-slate-800">${item.name}</span>
+                            <span class="text-gray-500 text-xs">(${item.count})</span>
+                        </span>
+                    </label>
+                `;
+            });
+        }
+
+        const linesData = @json($allDbLines);
+        const lGrid = document.getElementById("lineGrid");
+        if (lGrid && linesData && linesData.length) {
+            lGrid.innerHTML = '';
+            linesData.forEach(item => {
+                lGrid.innerHTML += `
+                    <label class="flex items-center gap-4 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            class="peer hidden line-filter-checkbox"
+                            data-section="lineSection"
+                            data-line-name="${item.title.toLowerCase()}"
+                            data-label="${item.title}"
+                            onchange="updateSectionCount('lineSection', 'lineCount')"
+                        >
+                        <span class="relative w-4 h-4 border border-black rounded-md
+                            peer-checked:bg-background peer-checked:border-black
+                            after:absolute after:opacity-0
+                            after:left-[5px] after:top-[1.5px]
+                            after:w-[4px] after:h-[9px]
+                            after:border-r-2 after:border-b-2
+                            after:border-gray-500 after:rotate-45
+                            peer-checked:after:opacity-100">
+                        </span>
+                        <span class="flex items-center gap-1">
+                            <span class="text-sm font-medium text-slate-800">${item.title}</span>
+                            <span class="text-gray-500 text-xs">(${item.count})</span>
+                        </span>
+                    </label>
+                `;
+            });
+        }
+
+        // Calculate live counts based on current page product list
+        updateFilterCounts();
     });
+
+    function updateFilterCounts() {
+        const cards = window.allProductCardNodes || Array.from(document.querySelectorAll('.product-item-card'));
+        if (!cards || cards.length === 0) return;
+
+        // 1. Color Counts
+        const colorCounts = {};
+        cards.forEach(card => {
+            let colors = [];
+            try { colors = JSON.parse(card.getAttribute('data-colors') || '[]'); } catch(e) {}
+            colors.forEach(c => {
+                const name = (c || '').toLowerCase().trim();
+                if (name) colorCounts[name] = (colorCounts[name] || 0) + 1;
+            });
+        });
+
+        document.querySelectorAll('#colourGrid .color-filter-checkbox').forEach(cb => {
+            const colorName = (cb.getAttribute('data-color-name') || '').toLowerCase().trim();
+            const countSpan = cb.closest('label').querySelector('.text-gray-500');
+            const count = colorCounts[colorName] || 0;
+            if (countSpan) countSpan.textContent = `(${count})`;
+        });
+
+        // 2. Material Counts
+        const materialCounts = {};
+        cards.forEach(card => {
+            let materials = [];
+            try { materials = JSON.parse(card.getAttribute('data-materials') || '[]'); } catch(e) {}
+            materials.forEach(m => {
+                const name = (m || '').toLowerCase().trim();
+                if (name) materialCounts[name] = (materialCounts[name] || 0) + 1;
+            });
+        });
+
+        document.querySelectorAll('#materialGrid .material-filter-checkbox').forEach(cb => {
+            const matName = (cb.getAttribute('data-material-name') || '').toLowerCase().trim();
+            const countSpan = cb.closest('label').querySelector('.text-gray-500');
+            const count = materialCounts[matName] || 0;
+            if (countSpan) countSpan.textContent = `(${count})`;
+        });
+
+        // 3. Line Counts
+        const lineCounts = {};
+        cards.forEach(card => {
+            const lineName = (card.getAttribute('data-line') || '').toLowerCase().trim();
+            if (lineName) lineCounts[lineName] = (lineCounts[lineName] || 0) + 1;
+        });
+
+        document.querySelectorAll('#lineGrid .line-filter-checkbox').forEach(cb => {
+            const lineName = (cb.getAttribute('data-line-name') || '').toLowerCase().trim();
+            const countSpan = cb.closest('label').querySelector('.text-gray-500');
+            const count = lineCounts[lineName] || 0;
+            if (countSpan) countSpan.textContent = `(${count})`;
+        });
+
+        // 4. Category / Subcategory Counts
+        const catCounts = {};
+        cards.forEach(card => {
+            const subSlug = (card.getAttribute('data-sub-slug') || '').toLowerCase().trim();
+            if (subSlug) catCounts[subSlug] = (catCounts[subSlug] || 0) + 1;
+        });
+
+        document.querySelectorAll('#categoryGrid .category-filter-checkbox').forEach(cb => {
+            const subSlug = (cb.getAttribute('data-sub-slug') || '').toLowerCase().trim();
+            const countSpan = cb.closest('label').querySelector('.text-gray-500');
+            const count = catCounts[subSlug] !== undefined ? catCounts[subSlug] : (cb.checked ? cards.length : 0);
+            if (countSpan) countSpan.textContent = `(${count})`;
+        });
+    }
 </script>
 
 
 <script>
     document.addEventListener("DOMContentLoaded", () => {
-
-        const colours = [{
-                name: "Black",
-                count: 2,
-                color: "#000000"
-            },
-            {
-                name: "White",
-                count: 2,
-                color: "#ffffff"
-            },
-            {
-                name: "Blue",
-                count: 2,
-                color: "#AFC0D6"
-            },
-            {
-                name: "Purple",
-                count: 2,
-                color: "#8B4DFF"
-            },
-            {
-                name: "Pink",
-                count: 2,
-                color: "#FFA1D8"
-            },
-            {
-                name: "Yellow",
-                count: 2,
-                color: "#EAF59A"
-            },
-            {
-                name: "Brick",
-                count: 2,
-                color: "#B23A3A"
-            },
-            {
-                name: "Green",
-                count: 2,
-                color: "#4DBA3F"
-            },
-            {
-                name: "Orange",
-                count: 2,
-                color: "#FFB562"
-            },
-        ];
-
+        const colours = @json($allDbColors);
         const grid = document.getElementById("colourGrid");
-
-        colours.forEach(item => {
-            grid.innerHTML += `
-
-            
+        if (grid && colours && colours.length) {
+            grid.innerHTML = '';
+            colours.forEach(item => {
+                grid.innerHTML += `
       <label class="flex items-center gap-4 cursor-pointer select-none">
-                <input
-        type="checkbox"
-        class="peer hidden"
-        data-section="${grid}"
-        data-label="${item.name}"
+        <input
+            type="checkbox"
+            class="peer hidden color-filter-checkbox"
+            data-section="colourSection"
+            data-color-name="${item.name.toLowerCase()}"
+            data-label="${item.name}"
+            onchange="updateSectionCount('colourSection', 'colourCount')"
         >
-         <span class="relative w-4 h-4 border border-black rounded-md
-                        peer-checked:bg-background peer-checked:border-black
-                        after:absolute after:opacity-0
-                        after:left-[5px] after:top-[1.5px]
-                        after:w-[4px] after:h-[9px]
-                        after:border-r-2 after:border-b-2
-                        after:border-gray-500 after:rotate-45
-                        peer-checked:after:opacity-100">
-                    </span>      
-
-                    
+        <span class="relative w-4 h-4 border border-black rounded-md
+            peer-checked:bg-background peer-checked:border-black
+            after:absolute after:opacity-0
+            after:left-[5px] after:top-[1.5px]
+            after:w-[4px] after:h-[9px]
+            after:border-r-2 after:border-b-2
+            after:border-gray-500 after:rotate-45
+            peer-checked:after:opacity-100">
+        </span>      
         <span 
           class="w-10 h-10 rounded-md shadow-md border"
           style="background-color:${item.color}">
         </span>
-
         <span class="flex flex-col -mt-2 -ml-2">
             <span>${item.name}</span>
             <span class="text-gray-500 text-sm">(${item.count})</span>
         </span>
-
       </label>
     `;
-        });
+            });
+        }
     });
 </script>
 
@@ -514,46 +724,283 @@
 </style>
 
 <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        if (!window.allProductCardNodes) {
+            const initialCards = document.querySelectorAll('.product-item-card');
+            window.allProductCardNodes = Array.from(initialCards).map(card => card.cloneNode(true));
+        }
+    });
+
+    function relayoutFilteredProducts(matchingCards) {
+        const container = document.getElementById('productGridContainer');
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        const bannerImageSrc = "{{ asset('assets/images/category/three.png') }}";
+
+        const chunks = [];
+        for (let i = 0; i < matchingCards.length; i += 14) {
+            chunks.push(matchingCards.slice(i, i + 14));
+        }
+
+        chunks.forEach((chunk, chunkIndex) => {
+            const chunkDiv = document.createElement('div');
+            chunkDiv.className = `product-chunk-block ${chunkIndex > 0 ? 'hidden' : ''}`;
+            chunkDiv.setAttribute('data-chunk-index', chunkIndex);
+
+            // Block 1 (Tiles 1, 2, 3 -> slice 0..3)
+            const slice1 = chunk.slice(0, 3);
+            if (slice1.length > 0) {
+                const row1 = document.createElement('div');
+                row1.className = 'product-grid-row grid grid-cols-2 md:grid-cols-3 gap-5 pt-12 px-6 md:px-8';
+                slice1.forEach(card => row1.appendChild(card.cloneNode(true)));
+                chunkDiv.appendChild(row1);
+            }
+
+            // Block 2 (Tiles 4, 5 -> slice 3..5)
+            const slice2 = chunk.slice(3, 5);
+            if (slice2.length > 0) {
+                const row2 = document.createElement('div');
+                row2.className = 'product-grid-row grid grid-cols-1 md:grid-cols-2 gap-5 pt-12 px-6 md:px-8 max-w-6xl mx-auto';
+                slice2.forEach(card => row2.appendChild(card.cloneNode(true)));
+                chunkDiv.appendChild(row2);
+            }
+
+            // Block 3 (Tile 6 + Banner -> item index 5)
+            if (chunk.length > 5 && chunk[5]) {
+                const row3 = document.createElement('div');
+                row3.className = 'product-grid-row grid grid-cols-1 md:grid-cols-2 py-12 px-6 md:px-8 items-center justify-items-center';
+                
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'w-full max-w-md mx-auto';
+                cardWrapper.appendChild(chunk[5].cloneNode(true));
+                
+                const bannerImg = document.createElement('img');
+                bannerImg.src = bannerImageSrc;
+                bannerImg.alt = 'Back';
+
+                row3.appendChild(cardWrapper);
+                row3.appendChild(bannerImg);
+                chunkDiv.appendChild(row3);
+            }
+
+            // Block 4 (Tiles 7, 8, 9 -> slice 6..9)
+            const slice4 = chunk.slice(6, 9);
+            if (slice4.length > 0) {
+                const row4 = document.createElement('div');
+                row4.className = 'product-grid-row grid grid-cols-2 md:grid-cols-3 gap-5 pt-12 px-6 md:px-8';
+                slice4.forEach(card => row4.appendChild(card.cloneNode(true)));
+                chunkDiv.appendChild(row4);
+            }
+
+            // Block 5 (Tiles 10, 11 -> slice 9..11)
+            const slice5 = chunk.slice(9, 11);
+            if (slice5.length > 0) {
+                const row5 = document.createElement('div');
+                row5.className = 'product-grid-row grid grid-cols-1 md:grid-cols-2 gap-5 pt-12 px-6 md:px-8 max-w-6xl mx-auto';
+                slice5.forEach(card => row5.appendChild(card.cloneNode(true)));
+                chunkDiv.appendChild(row5);
+            }
+
+            // Block 6 (Tile 12 + Banner -> item index 11)
+            if (chunk.length > 11 && chunk[11]) {
+                const row6 = document.createElement('div');
+                row6.className = 'product-grid-row grid grid-cols-1 md:grid-cols-2 py-12 px-6 md:px-8 items-center justify-items-center';
+                
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'w-full max-w-md mx-auto order-2';
+                cardWrapper.appendChild(chunk[11].cloneNode(true));
+                
+                const bannerImg = document.createElement('img');
+                bannerImg.src = bannerImageSrc;
+                bannerImg.alt = 'Back';
+
+                row6.appendChild(cardWrapper);
+                row6.appendChild(bannerImg);
+                chunkDiv.appendChild(row6);
+            }
+
+            // Block 7 (Tiles 13, 14 -> slice 12..14)
+            const slice7 = chunk.slice(12, 14);
+            if (slice7.length > 0) {
+                const row7 = document.createElement('div');
+                row7.className = 'product-grid-row grid grid-cols-1 md:grid-cols-2 gap-5 pt-12 px-6 md:px-8 max-w-6xl mx-auto';
+                slice7.forEach(card => row7.appendChild(card.cloneNode(true)));
+                chunkDiv.appendChild(row7);
+            }
+
+            container.appendChild(chunkDiv);
+        });
+
+        // Ensure all cards inside new layout are displayed
+        container.querySelectorAll('.product-item-card').forEach(c => c.style.display = '');
+
+        const totalMatching = matchingCards.length;
+        const initialVisible = Math.min(14, totalMatching);
+
+        const countSpan = document.getElementById('visibleProductCount');
+        if (countSpan) {
+            countSpan.textContent = initialVisible;
+        }
+
+        const loadBtn = document.getElementById('loadMoreBtn');
+        if (loadBtn) {
+            if (totalMatching <= 14) {
+                loadBtn.classList.add('hidden');
+            } else {
+                loadBtn.classList.remove('hidden');
+            }
+        }
+    }
+
     function applyFilters() {
         window.appliedFilters = {};
 
-        document.querySelectorAll('input[type="checkbox"]:checked')
-            .forEach(cb => {
-                const section = cb.dataset.section;
-                const label = cb.dataset.label;
+        if (!window.allProductCardNodes || window.allProductCardNodes.length === 0) {
+            const initialCards = document.querySelectorAll('.product-item-card');
+            window.allProductCardNodes = Array.from(initialCards).map(card => card.cloneNode(true));
+        }
 
-                if (!section || !label) return;
+        const checkedColorInputs = document.querySelectorAll('#colourGrid input[type="checkbox"]:checked');
+        const selectedColorNames = Array.from(checkedColorInputs).map(cb => (cb.getAttribute('data-color-name') || '').toLowerCase().trim()).filter(Boolean);
 
-                if (!window.appliedFilters[section]) {
-                    window.appliedFilters[section] = [];
-                }
+        const checkedMaterialInputs = document.querySelectorAll('#materialGrid input[type="checkbox"]:checked');
+        const selectedMaterialNames = Array.from(checkedMaterialInputs).map(cb => (cb.getAttribute('data-material-name') || '').toLowerCase().trim()).filter(Boolean);
 
-                window.appliedFilters[section].push(label);
+        const checkedLineInputs = document.querySelectorAll('#lineGrid input[type="checkbox"]:checked');
+        const selectedLineNames = Array.from(checkedLineInputs).map(cb => (cb.getAttribute('data-line-name') || '').toLowerCase().trim()).filter(Boolean);
+
+        const checkedCategoryInputs = document.querySelectorAll('#categoryGrid input[type="checkbox"]:checked');
+        const selectedCategorySlugs = Array.from(checkedCategoryInputs).map(cb => (cb.getAttribute('data-sub-slug') || '').toLowerCase().trim()).filter(Boolean);
+
+        const checkedSortInputs = document.querySelectorAll('#sortGrid input[type="checkbox"]:checked');
+        const selectedSortValues = Array.from(checkedSortInputs).map(cb => cb.getAttribute('data-sort-value')).filter(Boolean);
+
+        if (selectedColorNames.length > 0) {
+            window.appliedFilters['colourSection'] = Array.from(checkedColorInputs).map(cb => cb.getAttribute('data-label'));
+        }
+        if (selectedMaterialNames.length > 0) {
+            window.appliedFilters['materialSection'] = Array.from(checkedMaterialInputs).map(cb => cb.getAttribute('data-label'));
+        }
+        if (selectedLineNames.length > 0) {
+            window.appliedFilters['lineSection'] = Array.from(checkedLineInputs).map(cb => cb.getAttribute('data-label'));
+        }
+        if (selectedCategorySlugs.length > 0) {
+            window.appliedFilters['categorySection'] = Array.from(checkedCategoryInputs).map(cb => cb.getAttribute('data-label'));
+        }
+        if (selectedSortValues.length > 0) {
+            window.appliedFilters['sortSection'] = Array.from(checkedSortInputs).map(cb => cb.getAttribute('data-label'));
+        }
+
+        let matchingCards = window.allProductCardNodes.filter(card => {
+            let productColors = [];
+            let productMaterials = [];
+            let productLine = (card.getAttribute('data-line') || '').toLowerCase().trim();
+            let productSubSlug = (card.getAttribute('data-sub-slug') || '').toLowerCase().trim();
+            let productStock = parseInt(card.getAttribute('data-stock') || '0', 10);
+
+            try {
+                productColors = JSON.parse(card.getAttribute('data-colors') || '[]');
+            } catch(e) { productColors = []; }
+            try {
+                productMaterials = JSON.parse(card.getAttribute('data-materials') || '[]');
+            } catch(e) { productMaterials = []; }
+
+            productColors = productColors.map(c => (c || '').toLowerCase().trim());
+            productMaterials = productMaterials.map(m => (m || '').toLowerCase().trim());
+
+            const matchesColor = selectedColorNames.length === 0 || selectedColorNames.some(c => productColors.includes(c));
+            const matchesMaterial = selectedMaterialNames.length === 0 || selectedMaterialNames.some(m => productMaterials.includes(m));
+            const matchesLine = selectedLineNames.length === 0 || selectedLineNames.includes(productLine);
+            const matchesCategory = selectedCategorySlugs.length === 0 || selectedCategorySlugs.includes(productSubSlug);
+
+            if (selectedSortValues.includes('remove-sold-out') && productStock <= 0) {
+                return false;
+            }
+
+            return matchesColor && matchesMaterial && matchesLine && matchesCategory;
+        });
+
+        if (selectedSortValues.includes('new-arrivals')) {
+            matchingCards.sort((a, b) => {
+                const tA = parseInt(a.getAttribute('data-created') || '0', 10);
+                const tB = parseInt(b.getAttribute('data-created') || '0', 10);
+                return tB - tA;
             });
+        } else if (selectedSortValues.includes('ascendent')) {
+            matchingCards.sort((a, b) => {
+                const pA = parseFloat(a.getAttribute('data-price') || '0');
+                const pB = parseFloat(b.getAttribute('data-price') || '0');
+                return pA - pB;
+            });
+        } else if (selectedSortValues.includes('descendent')) {
+            matchingCards.sort((a, b) => {
+                const pA = parseFloat(a.getAttribute('data-price') || '0');
+                const pB = parseFloat(b.getAttribute('data-price') || '0');
+                return pB - pA;
+            });
+        }
 
-        updateTotalFilterCount();
-        renderSelectedFilters();
+        // Rearrange matching products in series cleanly
+        relayoutFilteredProducts(matchingCards);
+
+        // Update selected filters chips bar via renderSelectedFilters
+        if (typeof renderSelectedFilters === 'function') {
+            renderSelectedFilters();
+        }
+
+        // Update total count header text
+        const headerCountEl = document.getElementById('headerProductCount');
+        if (headerCountEl) {
+            const baseTitle = headerCountEl.getAttribute('data-base-title') || 'Products';
+            headerCountEl.textContent = `${baseTitle} (${matchingCards.length})`;
+        }
+
+        if (typeof updateAllSectionCounts === 'function') {
+            updateAllSectionCounts();
+        } else {
+            updateTotalFilterCount();
+        }
         toggleDrawer();
     }
-</script>
 
-<script>
     function clearFilters() {
         window.appliedFilters = {};
 
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            if (!cb.disabled) {
+                cb.checked = false;
+            }
+        });
 
-        document.querySelectorAll('input[type="checkbox"]')
-            .forEach(cb => cb.checked = false);
+        if (typeof updateAllSectionCounts === 'function') {
+            updateAllSectionCounts();
+        } else {
+            updateTotalFilterCount();
+        }
 
+        if (typeof renderSelectedFilters === 'function') {
+            renderSelectedFilters();
+        } else {
+            const chipsContainer = document.getElementById('selectedFilters');
+            if (chipsContainer) {
+                chipsContainer.innerHTML = '';
+                chipsContainer.classList.add('hidden');
+            }
+        }
 
-        document.getElementById("selectedFilters").innerHTML = "";
-        document.getElementById("selectedFilters").classList.add("hidden")
+        if (window.allProductCardNodes && window.allProductCardNodes.length > 0) {
+            relayoutFilteredProducts(window.allProductCardNodes);
+        }
 
-        document
-            .querySelectorAll('[data-count-for]')
-            .forEach(counter => counter.classList.add("hidden"));
+        const headerCountEl = document.getElementById('headerProductCount');
+        if (headerCountEl) {
+            const baseTitle = headerCountEl.getAttribute('data-base-title') || 'Products';
+            const baseCount = headerCountEl.getAttribute('data-base-count') || (window.allProductCardNodes ? window.allProductCardNodes.length : 14);
+            headerCountEl.textContent = `${baseTitle} (${baseCount})`;
+        }
 
         toggleDrawer();
-        updateTotalFilterCount();
     }
 </script>

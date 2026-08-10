@@ -286,6 +286,9 @@
     {{-- Script for the filter drawer --}}
     <script>
         function toggleDrawer() {
+            if (typeof updateFilterCounts === 'function') {
+                updateFilterCounts();
+            }
             const drawer = document.querySelector('#drawer');
             if (drawer) {
                 drawer.classList.toggle('translate-x-full');

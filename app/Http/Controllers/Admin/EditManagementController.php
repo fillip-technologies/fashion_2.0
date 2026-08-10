@@ -11,13 +11,15 @@ use App\Models\ProductPrice;
 use App\Models\ProductVariant;
 use App\Models\Size;
 use App\Models\SubCategory;
+use App\Models\Line;
+use App\Models\Material;
 use Exception;
 use Illuminate\Http\Request;
 
 class EditManagementController extends Controller
 {
     public function editproduct($id){
-        $singlepro = Product::with(['category', 'subCategory', 'productImg', 'variants.color', 'variants.size'])->findOrFail($id);
+        $singlepro = Product::with(['category', 'subCategory', 'line', 'materials', 'productImg', 'variants.color', 'variants.size'])->findOrFail($id);
         
         // Extract comma-separated colors and sizes from linked variants
         $colorsList = $singlepro->variants->pluck('color.name')->filter()->unique()->implode(', ');
@@ -30,7 +32,9 @@ class EditManagementController extends Controller
         $subCategories = SubCategory::all();
         $colors = Color::all();
         $sizes = Size::all();
-        return view('admin.products.product_edit', compact('singlepro', 'categories', 'subCategories', 'colors', 'sizes'));
+        $lines = Line::all();
+        $materials = Material::all();
+        return view('admin.products.product_edit', compact('singlepro', 'categories', 'subCategories', 'colors', 'sizes', 'lines', 'materials'));
     }
 
     public function update_product(Request $request, $id)
@@ -51,11 +55,9 @@ class EditManagementController extends Controller
             'color' => 'required|string',
             'size' => 'required|string',
             'ref.no' => 'nullable',
-            'material_breakdown' => 'required',
             'product_story' => 'required',
             'payment' => 'required',
             'packaging' => 'required',
-            'the_line' => 'required',
         ]);
 
         $product = Product::findOrFail($id);
@@ -95,9 +97,21 @@ class EditManagementController extends Controller
             $subCatId = $firstSub ? $firstSub->id : 1;
         }
 
+        // Process Line Collection (Select existing or create new)
+        $lineId = $request->line_id ?: $product->line_id;
+        if ($request->filled('new_line_title')) {
+            $newLine = Line::firstOrCreate([
+                'title' => trim($request->new_line_title)
+            ], [
+                'description' => $request->new_line_description ?? ''
+            ]);
+            $lineId = $newLine->id;
+        }
+
         $data = [
             'category_id' => $request->category_id,
             'sub_category_id' => $subCatId,
+            'line_id' => $lineId,
             'name' => $request->name,
             'slug' => $product_slug,
             'description' => $request->description,
@@ -108,14 +122,25 @@ class EditManagementController extends Controller
             'thumbnail' => $uploadFile,
             'status' => ($request->has('status') && ($request->status == 'active' || $request->status == '1')) ? 1 : 0,
             'delivery' => $request->delivery,
-            'material_breakdown' => $request->material_breakdown,
             'product_story' => $request->product_story,
             'payment' => $request->payment,
             'packaging' => $request->packaging,
-            'the_line' => $request->the_line,
         ];
 
         $product->update($data);
+
+        // Sync Materials (Selected + New Materials)
+        $matIds = $request->input('material_ids', []);
+        if ($request->has('new_material_names')) {
+            foreach ($request->input('new_material_names') as $newMatName) {
+                $newMatName = trim($newMatName);
+                if (!empty($newMatName)) {
+                    $mModel = Material::firstOrCreate(['name' => $newMatName]);
+                    $matIds[] = $mModel->id;
+                }
+            }
+        }
+        $product->materials()->sync(array_unique($matIds));
 
         // Process Color & Size attributes into variants table
         if ($request->filled('color') && $request->filled('size')) {
