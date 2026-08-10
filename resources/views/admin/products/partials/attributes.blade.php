@@ -49,15 +49,37 @@
 
     <!-- ROW 1: COLORS & SIZES -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <!-- Colors Section with Color Picker Table -->
+        <!-- Colors Section with Color Picker Table & Live Search -->
         <div class="form-group">
             <div class="flex items-center justify-between mb-2">
                 <label class="font-semibold text-sm text-slate-700 block">
                     Available Colors & Swatches <span class="required text-red-500">*</span>
                 </label>
-                <button type="button" onclick="addColorRow()" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all border border-slate-200 cursor-pointer">
-                    <i class="fas fa-plus text-xs"></i> Add Color
+                <button type="button" onclick="addCustomColorRow()" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all border border-slate-200 cursor-pointer">
+                    <i class="fas fa-plus text-xs"></i> Add Custom Color
                 </button>
+            </div>
+
+            <!-- Color Search Input & Results Dropdown -->
+            <div class="relative mb-3">
+                <div class="relative flex items-center">
+                    <i class="fas fa-search absolute left-3 text-slate-400 text-xs pointer-events-none z-10"></i>
+                    <input type="text" 
+                        id="colorSearchInput" 
+                        placeholder="Search colors by name (e.g. Navy) or code (e.g. #000080)..." 
+                        oninput="searchDbColors(this.value)" 
+                        onfocus="searchDbColors(this.value)"
+                        style="padding-left: 36px !important; padding-right: 32px !important;"
+                        class="form-control text-xs w-full py-2.5 rounded-xl border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                    <button type="button" onclick="clearColorSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs hidden z-10" id="clearColorSearchBtn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <!-- Search Results Dropdown -->
+                <div id="colorSearchResults" class="absolute z-30 left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-slate-200 max-h-56 overflow-y-auto hidden">
+                    <!-- Populated dynamically via JavaScript -->
+                </div>
             </div>
 
             <!-- Hidden field for color validation compatibility -->
@@ -75,7 +97,7 @@
                     </div>
                 @endforeach
             </div>
-            <small class="hint-text text-slate-400 text-xs">Select color codes with color picker or hex code to save directly into the database.</small>
+            <small class="hint-text text-slate-400 text-xs">Search existing database colors by name or hex code, or click 'Add Custom Color' for custom entries.</small>
             @error('color')
                 <span class="error-message text-xs text-red-500 mt-1 block">{{ $message }}</span>
             @enderror
@@ -223,22 +245,140 @@
         }
     }
 
-    function addColorRow() {
+    @php
+        $dbColorsAll = \App\Models\Color::all()->map(function($c) {
+            return [
+                'id' => $c->id,
+                'name' => $c->name,
+                'code' => $c->code ?: '#000000'
+            ];
+        })->values()->toArray();
+    @endphp
+
+    const dbColorsList = @json($dbColorsAll);
+
+    function searchDbColors(query) {
+        const resultsContainer = document.getElementById('colorSearchResults');
+        const clearBtn = document.getElementById('clearColorSearchBtn');
+        if (!resultsContainer) return;
+
+        const term = (query || '').trim().toLowerCase();
+        
+        if (clearBtn) {
+            if (term.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        const matches = dbColorsList.filter(c => {
+            const nameMatch = c.name && c.name.toLowerCase().includes(term);
+            const codeMatch = c.code && c.code.toLowerCase().includes(term);
+            return nameMatch || codeMatch;
+        });
+
+        const currentAddedNames = Array.from(document.querySelectorAll('.color-name-input'))
+            .map(input => input.value.trim().toLowerCase())
+            .filter(Boolean);
+
+        resultsContainer.innerHTML = '';
+
+        if (matches.length > 0) {
+            matches.forEach(c => {
+                const isAdded = currentAddedNames.includes(c.name.toLowerCase());
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-2.5 hover:bg-slate-50 border-b border-slate-100 last:border-0 cursor-pointer transition-all';
+                item.onclick = function() {
+                    if (!isAdded) {
+                        selectDbColor(c.name, c.code);
+                    }
+                };
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="w-6 h-6 rounded-full border border-slate-300 shadow-xs inline-block" style="background-color: ${c.code}"></span>
+                        <div>
+                            <span class="text-xs font-semibold text-slate-800 block">${c.name}</span>
+                            <span class="text-[11px] font-mono text-slate-400 block">${c.code}</span>
+                        </div>
+                    </div>
+                    <div>
+                        ${isAdded 
+                            ? '<span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full"><i class="fas fa-check"></i> Added</span>'
+                            : '<button type="button" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-all"><i class="fas fa-plus text-[10px]"></i> Select</button>'
+                        }
+                    </div>
+                `;
+                resultsContainer.appendChild(item);
+            });
+        } else {
+            const noMatchDiv = document.createElement('div');
+            noMatchDiv.className = 'p-3 text-center';
+            noMatchDiv.innerHTML = `
+                <p class="text-xs text-slate-500 mb-2">No color found matching "<strong>${escapeHtmlAttribute(query)}</strong>"</p>
+                <button type="button" onclick="addCustomColorRow('${escapeHtmlAttribute(query)}')" class="px-3 py-1.5 bg-slate-900 hover:bg-black text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+                    <i class="fas fa-plus text-[10px]"></i> Add "${escapeHtmlAttribute(query)}" as Custom Color
+                </button>
+            `;
+            resultsContainer.appendChild(noMatchDiv);
+        }
+
+        resultsContainer.classList.remove('hidden');
+    }
+
+    function selectDbColor(name, code) {
+        addColorRowWithValues(name, code);
+        clearColorSearch();
+    }
+
+    function clearColorSearch() {
+        const input = document.getElementById('colorSearchInput');
+        const resultsContainer = document.getElementById('colorSearchResults');
+        const clearBtn = document.getElementById('clearColorSearchBtn');
+
+        if (input) input.value = '';
+        if (resultsContainer) resultsContainer.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+    }
+
+    function addColorRowWithValues(name = '', code = '#3B82F6') {
         const container = document.getElementById('colorRowsContainer');
         if (!container) return;
 
         const div = document.createElement('div');
         div.className = 'color-row flex items-center gap-2 p-2 bg-slate-50 rounded-xl border border-slate-200';
         div.innerHTML = `
-            <input type="color" class="color-picker-input w-10 h-10 rounded-lg border-0 cursor-pointer bg-transparent p-0 flex-shrink-0" value="#3B82F6" onchange="syncColorCode(this)">
-            <input type="text" class="form-control text-xs font-semibold uppercase font-mono w-24 text-center color-code-input" name="color_codes[]" value="#3B82F6" placeholder="#000000" oninput="syncColorPicker(this)">
-            <input type="text" class="form-control text-sm w-full color-name-input" name="color_names[]" value="" placeholder="Color Name (e.g. Royal Blue)" required oninput="updateHiddenColorField()">
+            <input type="color" class="color-picker-input w-10 h-10 rounded-lg border-0 cursor-pointer bg-transparent p-0 flex-shrink-0" value="${code}" onchange="syncColorCode(this)">
+            <input type="text" class="form-control text-xs font-semibold uppercase font-mono w-24 text-center color-code-input" name="color_codes[]" value="${code}" placeholder="#000000" oninput="syncColorPicker(this)">
+            <input type="text" class="form-control text-sm w-full color-name-input" name="color_names[]" value="${name}" placeholder="Color Name (e.g. Navy Blue)" required oninput="updateHiddenColorField()">
             <button type="button" onclick="removeColorRow(this)" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0 transition-all cursor-pointer">
                 <i class="fas fa-trash-alt text-xs"></i>
             </button>
         `;
         container.appendChild(div);
         updateHiddenColorField();
+    }
+
+    function addCustomColorRow(customName = '') {
+        addColorRowWithValues(customName, '#3B82F6');
+        clearColorSearch();
+    }
+
+    function addColorRow() {
+        addCustomColorRow();
+    }
+
+    document.addEventListener('click', function(e) {
+        const container = document.getElementById('colorSearchResults');
+        const input = document.getElementById('colorSearchInput');
+        if (container && input && !container.contains(e.target) && e.target !== input) {
+            container.classList.add('hidden');
+        }
+    });
+
+    function escapeHtmlAttribute(text) {
+        return (text || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 
     function removeColorRow(btn) {
