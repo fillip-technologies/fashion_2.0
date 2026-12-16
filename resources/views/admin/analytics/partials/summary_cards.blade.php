@@ -1,5 +1,5 @@
 <!-- SUMMARY METRICS CARDS -->
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     <div class="bg-white rounded-2xl shadow-card border border-slate-100 p-5 flex items-center justify-between">
         <div>
             <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Gross Sales Revenue</p>

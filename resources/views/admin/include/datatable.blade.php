@@ -33,6 +33,28 @@
         font-weight: 700 !important;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06) !important;
     }
+    /* Mobile DataTables Wrapper Responsiveness */
+    .dataTables_wrapper {
+        width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_filter {
+        margin-bottom: 12px !important;
+    }
+    @media (max-width: 640px) {
+        .dataTables_wrapper .dataTables_length,
+        .dataTables_wrapper .dataTables_filter {
+            float: none !important;
+            text-align: left !important;
+        }
+        .dataTables_wrapper .dataTables_filter input {
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-top: 4px !important;
+        }
+    }
 </style>
 
 <script>
@@ -42,7 +64,8 @@
             
             $(this).DataTable(Object.assign({
                 pageLength: 10,
-                responsive: true
+                responsive: false,
+                scrollX: true
             }, customConfig));
         });
     });

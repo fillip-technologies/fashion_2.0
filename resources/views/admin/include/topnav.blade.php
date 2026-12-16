@@ -48,10 +48,10 @@
         </div>
 
         <!-- Search Box -->
-        <div class="relative">
+        <div class="relative hidden sm:block">
             <input type="text" placeholder="Search..."
-                class="bg-gray-100 rounded-full py-2 px-4 pl-10 focus:outline-none focus:ring-2 focus:ring-primary">
-            <i class="fas fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                class="bg-gray-100 rounded-full py-2 px-4 pl-10 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            <i class="fas fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
         </div>
     </div>
 </header>
