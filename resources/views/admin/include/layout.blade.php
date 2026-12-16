@@ -24,9 +24,11 @@
             theme: {
                 extend: {
                     colors: {
-                        primary: '#e73c7e',
-                        primaryDark: '#c72a6c',
-                        secondary: '#10b981',
+                        primary: '#3E3E40',
+                        secondary: '#97A0A1',
+                        tertiary: '#D2C9D5',
+                        background: '#F2F2F2',
+                        border: '#727070',
                         secondaryDark: '#059669',
                         dark: '#1e293b',
                         darker: '#0f172a',
@@ -100,18 +102,18 @@
         }
 
         .sidebar-link.active {
-            background: linear-gradient(90deg, rgba(231, 60, 126, 0.08) 0%, rgba(231, 60, 126, 0.02) 100%);
-            border-left-color: #e73c7e;
-            color: #e73c7e;
+            background: linear-gradient(90deg, rgba(62, 62, 64, 0.08) 0%, rgba(62, 62, 64, 0.02) 100%);
+            border-left-color: theme('colors.primary');
+            color: theme('colors.primary');
         }
 
         .sidebar-link.active i {
-            color: #e73c7e;
+            color: theme('colors.primary');
         }
 
         .sidebar-link:hover:not(.active) {
             background-color: #f8fafc;
-            border-left-color: #cbd5e1;
+            border-left-color: theme('colors.secondary');
         }
 
         /* Stat card hover effect */
@@ -139,7 +141,7 @@
 
         /* Gradient text utility */
         .gradient-text {
-            background: linear-gradient(135deg, #e73c7e 0%, #f59e0b 100%);
+            background: linear-gradient(135deg, theme('colors.primary') 0%, theme('colors.border') 100%);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
@@ -171,7 +173,7 @@
 
         <!-- Sidebar - Enhanced Design -->
         <aside
-            class="w-72 bg-white shadow-sidebar h-screen fixed top-0 left-0 flex flex-col z-30 border-r border-gray-100">
+            class="w-72 bg-white shadow-sidebar h-screen fixed top-0 left-0 flex flex-col z-40 border-r border-gray-100 transition-transform duration-300 -translate-x-full lg:translate-x-0">
             <!-- Logo Area - Refined -->
             <div class="px-6 py-6 border-b border-gray-100">
                 <div class="flex items-center gap-3">
@@ -223,15 +225,15 @@
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col ml-72">
+        <div class="flex-1 flex flex-col ml-0 lg:ml-72 min-w-0 transition-all duration-300">
             <!-- Enhanced Top Navigation -->
             <header class="bg-white/80 backdrop-blur-sm sticky top-0 z-20 border-b border-gray-100 shadow-sm">
-                <div class="px-8 py-4 flex items-center justify-between">
-                    <div class="flex items-center gap-4">
-                        <!-- Mobile Menu Toggle Button (Hidden on desktop but kept for responsive) -->
+                <div class="px-4 sm:px-8 py-3.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <!-- Mobile Menu Toggle Button -->
                         <button id="sidebar-toggle"
-                            class="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-primary transition-all">
-                            <i class="fas fa-bars text-lg"></i>
+                            class="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition-all">
+                            <i class="fas fa-bars text-base"></i>
                         </button>
 
                         <!-- Page Title / Breadcrumb Area -->
@@ -306,51 +308,44 @@
             </header>
 
 
-            <main class="flex-1 p-8 overflow-auto bg-gradient-to-b from-slate-50 to-white">
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden min-w-0 bg-gradient-to-b from-slate-50 to-white">
                 <div class="animate-fade-in">
                     @yield('content')
                 </div>
             </main>
 
-
-            <footer class="border-t border-gray-100 bg-white/50 py-3 px-8 text-center text-xs text-gray-400">
-                &copy; {{ date('Y') }} Fashion Clothing Admin Panel. All rights reserved.
+            <footer class="border-t border-gray-100 bg-white/50 py-3 px-4 sm:px-8 text-center text-xs text-gray-400">
+                &copy; {{ date('Y') }} Fashion Clothing. All rights reserved.
             </footer>
         </div>
     </div>
 
-
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-
             const toggleBtn = document.getElementById('sidebar-toggle');
-            const sidebar = document.querySelector('.w-72');
+            const sidebar = document.querySelector('aside');
 
-            if (toggleBtn && sidebar) {
-                toggleBtn.addEventListener('click', function() {
-                    const isHidden = sidebar.classList.contains('hidden');
+            function toggleSidebar() {
+                if (!sidebar) return;
+                const isClosed = sidebar.classList.contains('-translate-x-full');
+                let overlay = document.querySelector('.mobile-overlay');
 
-                    if (isHidden) {
-                        sidebar.classList.remove('hidden');
-                        sidebar.classList.remove('slide-out');
-                        sidebar.classList.add('slide-in', 'fixed', 'inset-y-0', 'left-0', 'z-50');
-                        // Add overlay for mobile
-                        let overlay = document.querySelector('.mobile-overlay');
-                        if (!overlay) {
-                            overlay = document.createElement('div');
-                            overlay.className = 'mobile-overlay fixed inset-0 bg-black/50 z-40 lg:hidden';
-                            document.body.appendChild(overlay);
-                            overlay.addEventListener('click', function() {
-                                sidebar.classList.add('hidden');
-                                overlay.remove();
-                            });
-                        }
-                    } else {
-                        sidebar.classList.add('hidden');
-                        const overlay = document.querySelector('.mobile-overlay');
-                        if (overlay) overlay.remove();
+                if (isClosed) {
+                    sidebar.classList.remove('-translate-x-full');
+                    if (!overlay) {
+                        overlay = document.createElement('div');
+                        overlay.className = 'mobile-overlay fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 lg:hidden transition-opacity duration-300';
+                        document.body.appendChild(overlay);
+                        overlay.addEventListener('click', toggleSidebar);
                     }
-                });
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    if (overlay) overlay.remove();
+                }
+            }
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', toggleSidebar);
             }
 
 
@@ -393,6 +388,7 @@
             });
 
 
+            
             document.querySelectorAll('a[href^="' + window.location.origin + '"]').forEach(link => {
                 link.addEventListener('click', function(e) {
 
@@ -410,10 +406,15 @@
                     }
                 });
             });
+            
 
             // Reset animation when main content changes (for livewire or turbo)
             const observer = new MutationObserver(function(mutations) {
+                if (window.location.pathname.includes('/admin/dashboard')) return;
+
                 mutations.forEach(function(mutation) {
+                    if (mutation.target.closest && mutation.target.closest('#revenueChart, .apexcharts-canvas, .apexcharts-tooltip')) return;
+
                     if (mutation.type === 'childList') {
                         const main = document.querySelector('main');
                         if (main) {
@@ -451,6 +452,14 @@
             if (window.innerWidth < 1024 && sidebar && !sidebar.classList.contains('hidden')) {
                 // On mobile, ensure sidebar has proper positioning
                 sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-50');
+            }
+        });
+
+        window.addEventListener('pageshow', function(event) {
+            const main = document.querySelector('main');
+            if (main) {
+                main.style.opacity = '1';
+                main.style.transform = 'none';
             }
         });
     </script>

@@ -283,23 +283,27 @@
                             </div>
 
                             <div class="space-y-3">
-                                <p class="text-[1rem]">Name Surname</p>
+                                <p class="text-[1rem] font-medium">{{ UserLogin() ? UserLogin()->firstname . ' ' . UserLogin()->lastname : 'Name Surname' }}</p>
                                 <div class="flex flex-col">
-                                    <p>Address line 1</p>
-                                    <p>Address line 2</p>
+                                    <p>{{ UserLogin()->address ?? 'Address line 1' }}</p>
+                                    @if(!empty(UserLogin()->addres_two))
+                                        <p>{{ UserLogin()->addres_two }}</p>
+                                    @endif
                                 </div>
                                 <div class="flex flex-col">
-                                    <p>Postal code</p>
-                                    <p>City</p>
-                                    <p>State, Location</p>
-                                </div>
-
-                                <div class="flex flex-col">
-                                    <p>(Company name)</p>
+                                    <p>{{ UserLogin()->pincode ?? 'Postal code' }}</p>
+                                    <p>{{ UserLogin()->city ?? 'City' }}</p>
+                                    <p>{{ UserLogin()->state ?? '' }}, {{ UserLogin()->location ?? 'Country' }}</p>
                                 </div>
 
+                                @if(!empty(UserLogin()->company))
                                 <div class="flex flex-col">
-                                    <p class="mt-4">Phone no.</p>
+                                    <p>({{ UserLogin()->company }})</p>
+                                </div>
+                                @endif
+
+                                <div class="flex flex-col">
+                                    <p class="mt-4">Phone: {{ UserLogin()->phone ?? 'N/A' }}</p>
                                 </div>
                             </div>
                         </div>
@@ -580,11 +584,16 @@
                     dtype: type
                 },
                 success: function(response) {
-                    window.location.href="order/completed";
+                    if (response.status === true) {
+                        window.location.href = "{{ url('user/order/completed') }}";
+                    } else {
+                        alert(response.message || 'Payment failed.');
+                    }
                 },
                 error: function(error) {
                     console.log(error);
-
+                    const msg = error.responseJSON && error.responseJSON.message ? error.responseJSON.message : 'Error processing order.';
+                    alert(msg);
                 }
             })
 

@@ -30,9 +30,11 @@
                 <div class="max-w-xl px-6 h-screen mx-auto pb-24 pt-16 text-[0.875rem] leading-relaxed flex flex-col items-center justify-center space-y-10 text-center"
                     style="font-weight: 200">
 
-                    <p class="text-[1.25rem] uppercase font-medium">The Line</p>
-                    @if ($details->the_line)
-                        {{ $details->the_line }}
+                    <p class="text-[1.25rem] uppercase font-medium">{{ $details->line->title ?? 'The line' }}</p>
+                    @if (isset($details->line) && $details->line)
+                            @if($details->line->description)
+                                <p class="text-xs text-slate-600">{{ $details->line->description }}</p>
+                            @endif
                     @else
                         <p>
                             Honouring Loro Piana’s centenary, Loro Piana’s book Master of Fibres recounts
@@ -319,7 +321,11 @@
 
                         <div class="flex flex-col justify-start items-start mt-5 hidden" id="materialbreakdown">
                             <div class="text-[0.75rem] text-justify text-secondary pr-8">
-                                {{ $details->material_breakdown ?? 'material_breakdown' }}
+                                @if(isset($details->materials) && $details->materials->count() > 0)
+                                    {{ $details->materials->pluck('name')->implode(', ') }}
+                                @else
+                                    Cotton, Linen, Wool, Silk
+                                @endif
                             </div>
 
                         </div>
@@ -450,8 +456,13 @@
 
             <p class="text-[1.25rem] uppercase font-medium">The Line</p>
 
-            @if ($details->the_line)
-                {{ $details->the_line }}
+            @if (isset($details->line) && $details->line)
+                <div class="space-y-2">
+                    <p class="font-semibold text-base">{{ $details->line->title }}</p>
+                    @if($details->line->description)
+                        <p class="text-xs text-slate-600">{{ $details->line->description }}</p>
+                    @endif
+                </div>
             @else
                 <p>
                     Honouring Loro Piana’s centenary, Loro Piana’s book Master of Fibres recounts
@@ -961,11 +972,11 @@
 </script>
 
 @php
-    $images = collect($details->productImg->first()->image ?? [])
-        ->map(function ($pair) {
-            return collect($pair)->map(fn($img) => asset($img))->toArray();
-        })
-        ->toArray();
+    $galleryUrls = (isset($details->productImg) && $details->productImg->isNotEmpty()) 
+        ? $details->productImg->pluck('image')->filter()->map(fn($img) => asset($img))->values()->toArray() 
+        : [asset($details->thumbnail ?? 'assets/images/category/one.png')];
+        
+    $images = array_chunk($galleryUrls, 2);
 @endphp
 
 <script>

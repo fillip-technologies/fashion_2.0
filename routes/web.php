@@ -1,12 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\User\ContactController;
 use Illuminate\Support\Facades\Route;
 
-
-
+Route::post('/track-time-spent', [AnalyticsController::class, 'updateTimeSpend'])->name('analytics.track-time');
 Route::post('/contact/me',[ContactController::class, 'customerQuery'])->name('contact');
 Route::controller(UserController::class)->group(function(){
 Route::post('/create/users','createUsers')->name('create.users');
@@ -40,4 +40,5 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/billingaddress', 'billingAddress');
     Route::get('/sitemap', 'sitemap');
     Route::get('/fashionlanding', 'fashionLanding');
+    Route::get('/search/products', 'searchProducts')->name('search.products');
 });

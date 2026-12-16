@@ -4,12 +4,12 @@
         <!-- COLLECTION NAME -->
         <div class="flex flex-col items-center">
             <h2 class="text-[1.875rem] text-center tracking-widest uppercase text-black" style="font-weight: 400">
-                Collection Name
+                {{ $landingData['collection_title'] ?? 'Collection Name'}}
             </h2>
 
             <!-- SEASON -->
             <p class="mt-8 text-center text-[1.25rem] text-black" style="font-weight: 400">
-                Fall / Winter - 2026
+                {{  $landingData['season'] ?? 'Fall / Winter - 2026' }}
             </p>
 
             <!-- DIVIDER WITH TEXT -->
@@ -69,8 +69,8 @@
 
         <!-- DESCRIPTION -->
         <p class="mt-10 max-w-xl mx-auto text-[1rem] leading-relaxed text-black" style="font-weight: 200">
-            The Holiday 2025 Collection blends creativity with breathtaking nature
-            and timeless elegance in the heart of the Swiss Alps.
+            {{ $landingData['description'] ?? 'The Holiday 2025 Collection blends creativity with breathtaking nature
+            and timeless elegance in the heart of the Swiss Alps.'}}
         </p>
 
     </div>

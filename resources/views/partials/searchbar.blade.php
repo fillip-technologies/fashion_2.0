@@ -39,7 +39,7 @@
                 </svg>
 
                 <div class="relative flex-1">
-                    <input type="text" onfocus="hideBird()" onblur="showBirdIfEmpty(this)"
+                    <input type="text" id="headerSearchInput" onfocus="hideBird()" onblur="showBirdIfEmpty(this)"
                         class="w-full bg-transparent outline-none text-sm" />
                 </div>
 
@@ -106,8 +106,23 @@
     }
 
     function clearSearch() {
-        const input = document.querySelector("input");
-        input.value = "";
+        const input = document.getElementById("headerSearchInput") || document.querySelector("input");
+        if (input) input.value = "";
         document.getElementById("bird").style.opacity = "1";
     }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const searchInput = document.getElementById("headerSearchInput");
+        if (searchInput) {
+            searchInput.addEventListener("keydown", function(e) {
+                if (e.key === "Enter" || e.keyCode === 13) {
+                    e.preventDefault();
+                    const query = this.value.trim();
+                    if (query.length > 0) {
+                        window.location.href = "/specific?search=" + encodeURIComponent(query);
+                    }
+                }
+            });
+        }
+    });
 </script>

@@ -326,11 +326,9 @@
 
                 <div class="space-y-6">
                     <a href="#" class="menu-item block" data-menu="newarrival">New Arrival</a>
-                    <a href="#" class="menu-item block opacity-60" data-menu="accessories">Accessories</a>
-                    <a href="#" class="menu-item block opacity-60" data-menu="readytowear">Ready-to-Wear</a>
-                    <a href="#" class="menu-item block opacity-60" data-menu="discoveryarns">
-                        Discover the Yarns
-                    </a>
+                    @foreach(\App\Models\Category::all() as $cat)
+                        <a href="#" class="menu-item block opacity-60" data-menu="{{ $cat->slug }}">{{ $cat->name }}</a>
+                    @endforeach
                 </div>
 
                 <div class="space-y-6">
@@ -385,11 +383,9 @@
 
                 <div class="space-y-6">
                     <a href="#" class="menu-item block" data-menu="newarrival">New Arrival</a>
-                    <a href="#" class="menu-item block opacity-60" data-menu="accessories">Accessories</a>
-                    <a href="#" class="menu-item block opacity-60" data-menu="readytowear">Ready-to-Wear</a>
-                    <a href="#" class="menu-item block opacity-60" data-menu="discoveryarns">
-                        Discover the Yarns
-                    </a>
+                    @foreach(\App\Models\Category::all() as $cat)
+                        <a href="#" class="menu-item block opacity-60" data-menu="{{ $cat->slug }}">{{ $cat->name }}</a>
+                    @endforeach
                 </div>
 
                 <div class="space-y-6">
@@ -419,69 +415,18 @@
             items: [],
             image: "{{ asset('assets/images/menu/one.png') }}"
         },
-        accessories: {
+        @foreach(\App\Models\Category::with('subCategories')->get() as $index => $cat)
+        "{{ $cat->slug }}": {
             route: "/",
-            items: [{
-                    label: "See All",
-                    route: "/seeall"
-                },
-                {
-                    label: "Shawls",
-                    route: "/specific"
-                },
-                {
-                    label: "Hats & Caps",
-                    route: "/specific"
-                },
-                {
-                    label: "Gloves",
-                    route: "/specific"
-                }
+            items: [
+                { label: "See All", route: "/seeall" },
+                @foreach($cat->subCategories as $sub)
+                { label: "{{ $sub->name }}", route: "/specific?sub={{ $sub->slug }}" },
+                @endforeach
             ],
-            image: "{{ asset('assets/images/menu/two.png') }}"
+            image: "{{ asset('assets/images/menu/' . ($index == 0 ? 'two.png' : ($index == 1 ? 'three.png' : ($index == 2 ? 'four.png' : 'one.png')))) }}"
         },
-        readytowear: {
-            route: "/",
-            items: [{
-                    label: "See All",
-                    route: "/seeall"
-                },
-                {
-                    label: "Jackets",
-                    route: "/specific"
-                },
-                {
-                    label: "Overcoats",
-                    route: "/specific"
-                },
-                {
-                    label: "Blazers",
-                    route: "/specific"
-                }
-            ],
-            image: "{{ asset('assets/images/menu/three.png') }}"
-        },
-        discoveryarns: {
-            route: "/",
-            items: [{
-                    label: "Pashmina",
-                    route: "/yarn"
-                },
-                {
-                    label: "Linen",
-                    route: "/specific"
-                },
-                {
-                    label: "Yak",
-                    route: "/specific"
-                },
-                {
-                    label: "Wool",
-                    route: "/specific"
-                }
-            ],
-            image: "{{ asset('assets/images/menu/four.png') }}"
-        }
+        @endforeach
     };
 </script>
 

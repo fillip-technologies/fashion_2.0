@@ -9,6 +9,7 @@ class Product extends Model
      protected $fillable = [
         'category_id',
         'sub_category_id',
+        'line_id',
         'name',
         'slug',
         'description',
@@ -18,15 +19,14 @@ class Product extends Model
         'stock',
         'thumbnail',
         'status',
+        'returnable_days',
         'delivery',
-        'material_breakdown',
         'product_story',
         'payment',
         'packaging',
         'size',
         'color',
-        'ref.no',
-        'the_line'
+        'ref.no'
     ];
 
     public function category()
@@ -39,9 +39,19 @@ class Product extends Model
         return $this->belongsTo(SubCategory::class);
     }
 
-   public function productImg(){
-    return $this->hasMany(ProductImage::class);
-   }
+    public function line()
+    {
+        return $this->belongsTo(Line::class, 'line_id');
+    }
+
+    public function materials()
+    {
+        return $this->belongsToMany(Material::class, 'product_materials');
+    }
+
+    public function productImg(){
+        return $this->hasMany(ProductImage::class);
+    }
 
     public function variants()
     {
@@ -57,22 +67,4 @@ class Product extends Model
             'related_product_id'
         );
     }
-
-    public function price()
-    {
-        return $this->hasMany(ProductPrice::class);
-    }
-
-    public function cart(){
-        return $this->hasMany(Cart::class);
-    }
-
-    public function orderItems()
-{
-    return $this->hasMany(OrderItem::class);
-}
-
- public function wishlist(){
-    return $this->hasMany(WishList::class);
-  }
 }

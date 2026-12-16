@@ -48,6 +48,35 @@
             }
         }
     </script>
+    @if(session()->has('current_page_view_id'))
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            let startTime = Date.now();
+            let viewId = "{{ session('current_page_view_id') }}";
+
+            function sendTimeSpent() {
+                let duration = Math.round((Date.now() - startTime) / 1000);
+                if (viewId && duration > 0) {
+                    let formData = new FormData();
+                    formData.append('view_id', viewId);
+                    formData.append('duration', duration);
+                    formData.append('_token', "{{ csrf_token() }}");
+
+                    navigator.sendBeacon("{{ url('/track-time-spent') }}", formData);
+                }
+            }
+
+            // Send time spent when leaving, closing, or switching tabs
+            document.addEventListener("visibilitychange", function () {
+                if (document.visibilityState === "hidden") {
+                    sendTimeSpent();
+                }
+            });
+
+            window.addEventListener("beforeunload", sendTimeSpent);
+        });
+    </script>
+    @endif
 
     <style>
         body {
@@ -257,6 +286,9 @@
     {{-- Script for the filter drawer --}}
     <script>
         function toggleDrawer() {
+            if (typeof updateFilterCounts === 'function') {
+                updateFilterCounts();
+            }
             const drawer = document.querySelector('#drawer');
             if (drawer) {
                 drawer.classList.toggle('translate-x-full');
